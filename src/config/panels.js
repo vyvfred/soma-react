@@ -50,6 +50,8 @@ export const PANELS_DR = [
 export const PANELS_DG = [
   ['validation', 'Budgets à valider'],
   ['consolidation', 'Consolidation réseau'],
+  ['evolution', 'Évolution 2026 → 2027'],
+  ['auteurs', 'Qui a écrit les budgets'],
   ['reperes', 'Tableau de bord 2026'],
   ['justif', 'Détail des calculs'],
   ['aide', 'Aide']
@@ -69,7 +71,8 @@ export const PANELS_ADMIN = [
 // les périodes de paie (et le détail du calcul de la masse salariale) en lecture seule
 // (ancienne liste des écrans de préparation retirés au DF : ils lui sont désormais ouverts)
 // Le directeur financier a tous les accès du contrôleur de gestion, et valide en plus (nov. 2026)
-export const PANELS_DF = PANELS_CG;
+export const PANELS_DF = PANELS_CG.slice(0, PANELS_CG.findIndex((p) => p[0] === 'consolidation') + 1)
+  .concat([['evolution', 'Évolution 2026 → 2027'], ['auteurs', 'Qui a écrit les budgets']], PANELS_CG.slice(PANELS_CG.findIndex((p) => p[0] === 'consolidation') + 1));
 
 // Rôle -> panneaux + écran d'atterrissage (repris de setupUI()).
 export function navForRole(role) {

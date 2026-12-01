@@ -27,10 +27,14 @@ import ChargesREXScreen from './ChargesREXScreen.jsx';
 import JournalScreen from './JournalScreen.jsx';
 import SuiviREXScreen from './SuiviREXScreen.jsx';
 import ReperesScreen from './ReperesScreen.jsx';
+import AuteursScreen from './AuteursScreen.jsx';
+import EvolutionScreen from './EvolutionScreen.jsx';
 
 function PrevisionnelCgScreen() { return PrevisionnelScreen({ vueCG: true }); }
 
 export const SCREENS = {
+  auteurs: AuteursScreen,
+  evolution: EvolutionScreen,
   aide: AideScreen,
   finance: SyntheseScreen,
   previsionnel: PrevisionnelScreen,

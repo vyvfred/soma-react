@@ -1,7 +1,8 @@
 import { estDetailSIG, libLigneSIG } from '../../domain/calculations.js';
 import StatutConsultable from '../StatutConsultable.jsx';
 import { useEffect, useMemo, useState } from 'react';
-import { consolideReseau, feuilleConsolide } from '../../domain/consolideSIG.js';
+import { consolideReseau, feuilleConsolide, msCaParMois } from '../../domain/consolideSIG.js';
+const MOIS_COURTS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 import { T, STRUCTURES, LIB_STRUCTURES } from '../../domain/calculations.js';
 import { pct } from '../../domain/format.js';
 import { loadNetworkBudgets, loadAgencesRegion } from '../../lib/budgetApi.js';
@@ -66,6 +67,12 @@ export default function ConsolidationScreen() {
       .catch((err) => { if (active) setState({ loading: false, error: err.message || 'Erreur de chargement', map: null }); });
     return () => { active = false; };
   }, [k]);
+  // Masse salariale / CA par agence et par mois
+  const msMois = useMemo(() => {
+    if (!state.map) return null;
+    const opsC = state.region ? agencesOps().filter((o) => state.region.includes(o.nom)) : agencesOps();
+    try { return msCaParMois(state.map, opsC); } catch (e) { return null; }
+  }, [state.map, state.region]);
   // Compte de résultat consolidé : agences + 4 structures (calculé une fois par chargement)
   const conso = useMemo(() => {
     if (!state.map) return null;
@@ -223,6 +230,31 @@ export default function ConsolidationScreen() {
                 </div>
               </>
             )}
+          </div>
+        </details>
+      ) : null}
+      {msMois && msMois.lignes.length ? (
+        <details data-testid="conso-ms-mois" style={{ border: '1px solid var(--border)', marginTop: 12 }}>
+          <summary style={{ cursor: 'pointer', padding: '10px 14px', fontWeight: 600, fontSize: 14 }}>Masse salariale / CA par agence et par mois · {msMois.total.an.pct === null ? '—' : pct(msMois.total.an.pct)} sur l'année</summary>
+          <div style={{ padding: '4px 14px 14px', overflowX: 'auto' }}>
+            <p className="hint" style={{ fontSize: 12, margin: '6px 0 8px' }}>Charges de personnel (quotes-parts comprises) ÷ CA du mois. En orange, les mois à plus de 3 points au-dessus de la moyenne annuelle de l'agence.</p>
+            <table style={{ borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
+              <thead><tr><th style={{ textAlign: 'left', padding: '4px 6px' }}>Agence</th>{MOIS_COURTS.map((mm) => <th key={mm} style={{ padding: '4px 6px', textAlign: 'right' }}>{mm}</th>)}<th style={{ padding: '4px 6px', textAlign: 'right' }}>Année</th></tr></thead>
+              <tbody>
+                {msMois.lignes.map((l) => (
+                  <tr key={l.nom} data-testid={'ms-mois-' + l.nom} style={{ borderTop: '1px solid var(--border)' }}>
+                    <td style={{ padding: '4px 6px' }}><b>{l.nom}</b></td>
+                    {l.pct.map((v, m) => <td key={m} className="num" style={{ padding: '4px 6px', textAlign: 'right', color: v !== null && l.an.pct !== null && v > l.an.pct + 3 ? 'var(--orange, #c45300)' : undefined }}>{v === null ? '—' : pct(v)}</td>)}
+                    <td className="num" style={{ padding: '4px 6px', textAlign: 'right', fontWeight: 700 }}>{l.an.pct === null ? '—' : pct(l.an.pct)}</td>
+                  </tr>
+                ))}
+                <tr style={{ borderTop: '2px solid var(--border)', fontWeight: 700 }}>
+                  <td style={{ padding: '4px 6px' }}>{region ? 'Région' : 'Réseau (agences)'}</td>
+                  {msMois.total.pct.map((v, m) => <td key={m} className="num" style={{ padding: '4px 6px', textAlign: 'right' }}>{v === null ? '—' : pct(v)}</td>)}
+                  <td className="num" style={{ padding: '4px 6px', textAlign: 'right' }}>{msMois.total.an.pct === null ? '—' : pct(msMois.total.an.pct)}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </details>
       ) : null}

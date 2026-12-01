@@ -2,7 +2,7 @@
 // sigAnnuelEntite / entiteDepuisBudget / consolideReseau du mono-fichier.
 // Somme des agences et des 4 structures, version soumise sinon active (budgetData).
 import { convertirCPOuvrables, arrondirCPEntiers } from './rafraichirConges.js';
-import { T, sig, manual, refs, STRUCTURES, LIB_STRUCTURES, libLigneSIG } from './calculations.js';
+import { T, sig, manual, refs, STRUCTURES, LIB_STRUCTURES, libLigneSIG, amount } from './calculations.js';
 import { budgetData } from './budgetMapper.js';
 
 export function sigAnnuelEntite(a) {
@@ -65,4 +65,21 @@ export function feuilleConsolide(c, region = false) {
   const lignes = [['Rubrique', 'Agences'].concat(STRUCTURES.map((n) => LIB_STRUCTURES[n])).concat(['Consolidé'])];
   T.forEach((r) => lignes.push([libLigneSIG(r.label), Math.round(c.agences[r.label])].concat(STRUCTURES.map((n) => Math.round(c.structures[n].s[r.label]))).concat([Math.round(c.total[r.label])])));
   return { nom: 'Compte de résultat', lignes, largeurs: [46, 14, 14, 14, 16, 14, 14] };
+}
+
+// Masse salariale / CA par agence et par mois (déc. 2026) : charges de personnel (quotes-parts comprises) ÷ CA du mois
+export function msCaParMois(map, ops) {
+  const lignes = [], totMS = Array(12).fill(0), totCA = Array(12).fill(0);
+  ops.forEach(({ nom }) => {
+    if (STRUCTURES.includes(nom)) return;
+    const b = map[nom]; if (!b) return;
+    let a = null; try { a = entiteDepuisBudget(nom, b.data); } catch (e) { a = null; }
+    if (!a || !a.cal) return;
+    const ms = [], ca = [];
+    for (let m = 0; m < 12; m++) { ms.push(amount(a, 'Charges de personnel', m)); ca.push(amount(a, "Chiffre d'affaires", m)); totMS[m] += ms[m]; totCA[m] += ca[m]; }
+    const sMS = ms.reduce((s, v) => s + v, 0), sCA = ca.reduce((s, v) => s + v, 0);
+    lignes.push({ nom, ms, ca, pct: ms.map((v, m) => (ca[m] ? v / ca[m] * 100 : null)), an: { ms: sMS, ca: sCA, pct: sCA ? sMS / sCA * 100 : null } });
+  });
+  const sMS = totMS.reduce((s, v) => s + v, 0), sCA = totCA.reduce((s, v) => s + v, 0);
+  return { lignes, total: { ms: totMS, ca: totCA, pct: totMS.map((v, m) => (totCA[m] ? v / totCA[m] * 100 : null)), an: { ms: sMS, ca: sCA, pct: sCA ? sMS / sCA * 100 : null } } };
 }
