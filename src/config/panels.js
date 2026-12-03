@@ -34,11 +34,13 @@ export const PANELS_CG = [
   ['justif', 'Détail des calculs'],
   ['controle', 'Contrôles'],
   ['validation', 'Budgets à valider'],
+  ['suivivalidation', 'Suivi des validations'],
   ['aide', 'Aide']
 ];
 
 export const PANELS_DR = [
   ['validation', 'Budgets à valider'],
+  ['suivivalidation', 'Suivi des validations'],
   ['suivi', 'Suivi des REX'],
   ['reperes', 'Tableau de bord 2026'],
   ['saisie', 'Saisir pour un REX'],
@@ -49,6 +51,7 @@ export const PANELS_DR = [
 // Directions nationales : un seul écran de plus, en lecture seule, pour le détail des calculs de chaque agence
 export const PANELS_DG = [
   ['validation', 'Budgets à valider'],
+  ['suivivalidation', 'Suivi des validations'],
   ['consolidation', 'Consolidation réseau'],
   ['evolution', 'Évolution 2026 → 2027'],
   ['auteurs', 'Qui a écrit les budgets'],

@@ -97,10 +97,10 @@ export function donneesSoumission(data, version, parNom, maintenant = new Date()
   const d = JSON.parse(JSON.stringify(data || {}));
   d.meta = { ...(d.meta || {}), submittedVersion: version };
   const val = newValidation();
-  if (d.validation && d.validation.historique && d.validation.historique.length) {
-    val.historique = d.validation.historique;
-    val.historique.push({ type: 'resoumission', date: maintenant, par: parNom || 'REX' });
-  }
+  const avant = (d.validation && d.validation.historique) || [];
+  val.historique = avant;
+  // Journal (déc. 2026) : la première soumission est aussi tracée, avec la version soumise
+  val.historique.push({ type: avant.length ? 'resoumission' : 'soumission', date: maintenant, par: parNom || 'REX', version });
   d.validation = val;
   return d;
 }

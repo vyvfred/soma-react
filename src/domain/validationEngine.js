@@ -53,6 +53,8 @@ function appliquerDecision(v, role, decision, commentaire, parNom){
   }
   let entry = { decision: decision, commentaire: commentaire.trim(), date: new Date().toISOString(), par: parNom||'' };
   v.decisions[role] = entry;
+  // Journal (déc. 2026) : chaque validation individuelle est tracée (le refus l'est ci-dessous)
+  if(decision !== 'refuse') v.historique.push({ type:'decision', decision:decision, etage:v.etage, role:role, commentaire:entry.commentaire, date:entry.date, par:entry.par });
 
   if(decision === 'refuse'){
     // Trace dans l'historique avant reset

@@ -28,11 +28,13 @@ import JournalScreen from './JournalScreen.jsx';
 import SuiviREXScreen from './SuiviREXScreen.jsx';
 import ReperesScreen from './ReperesScreen.jsx';
 import AuteursScreen from './AuteursScreen.jsx';
+import SuiviValidationScreen from './SuiviValidationScreen.jsx';
 import EvolutionScreen from './EvolutionScreen.jsx';
 
 function PrevisionnelCgScreen() { return PrevisionnelScreen({ vueCG: true }); }
 
 export const SCREENS = {
+  suivivalidation: SuiviValidationScreen,
   auteurs: AuteursScreen,
   evolution: EvolutionScreen,
   aide: AideScreen,

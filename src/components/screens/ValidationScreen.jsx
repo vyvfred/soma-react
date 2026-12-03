@@ -12,6 +12,7 @@ import { useNav } from '../../context/NavContext.jsx';
 import { toast as toaster } from '../Toast.jsx';
 import ReperesBloc from '../ReperesBloc.jsx';
 import { chargerReperes } from '../../lib/reperesApi.js';
+import { etatCircuit } from '../../domain/suiviValidation.js';
 
 function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consultatif, repere }) {
   const { agence, v, d } = item;
@@ -107,10 +108,11 @@ export default function ValidationScreen() {
           // neuve « en cours, étage 1 » le faisait apparaître « à valider » chez le DR.
           if (!b.data || !b.data.validation) return;
           const v = ensureValidation(b.data.validation);
-          const item = { agence: b.agence, v, d: norm(b), updated: b.updated_at };
+          const item = { agence: b.agence, v, d: norm(b), updated: b.updated_at, etat: etatCircuit(b) };
           if (enAttenteDe(v, role)) aValider.push(item);
           else if (v.decisions[role] && v.decisions[role].decision) traites.push(item);
         });
+        aValider.sort((x, y) => y.etat.jours - x.etat.jours);
         setState({ loading: false, error: null, aValider, traites, noRegion, tous });
       })
       .catch((err) => { if (active.on) setState({ loading: false, error: err.message || 'Erreur de chargement', aValider: [], traites: [], noRegion: false }); });
@@ -143,7 +145,7 @@ export default function ValidationScreen() {
         ))}
       </div>
       <div style={{ padding: '12px 16px', background: 'var(--bg2)', border: '1px solid var(--border)', fontSize: 13, color: 'var(--ink65)', marginBottom: 16 }}>
-        💬 {state.aValider.length ? <><b>{state.aValider.length} budget{state.aValider.length > 1 ? 's' : ''}</b> attend{state.aValider.length > 1 ? 'ent' : ''} {profile.consultatif ? 'la décision du directeur financier (profil consultatif : lecture seule)' : 'votre décision'}.</> : 'Aucun budget n\'attend votre décision pour le moment. ' + (profile.role === 'dr' ? 'Les budgets de vos agences arrivent ici dès que le REX les soumet. Leur avancement est dans Consolidation région.' : 'Un budget arrive ici une fois validé à l\'étape précédente. L\'avancement est dans Consolidation.')}
+        💬 {state.aValider.length ? <><b>{state.aValider.length} budget{state.aValider.length > 1 ? 's' : ''}</b> attend{state.aValider.length > 1 ? 'ent' : ''} {profile.consultatif ? 'la décision du directeur financier (profil consultatif : lecture seule)' : 'votre décision'}.{state.aValider[0].etat.jours ? <> Le plus ancien, <b>{state.aValider[0].agence}</b>, attend depuis {state.aValider[0].etat.approx ? 'au moins ' : ''}{state.aValider[0].etat.jours} jour{state.aValider[0].etat.jours > 1 ? 's' : ''} ouvré{state.aValider[0].etat.jours > 1 ? 's' : ''}.</> : null}</> : 'Aucun budget n\'attend votre décision pour le moment. ' + (profile.role === 'dr' ? 'Les budgets de vos agences arrivent ici dès que le REX les soumet. Leur avancement est dans Consolidation région.' : 'Un budget arrive ici une fois validé à l\'étape précédente. L\'avancement est dans Consolidation.')}
       </div>
 
       {state.aValider.map((it) => (
