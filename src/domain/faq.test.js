@@ -28,7 +28,7 @@ describe('FAQ — intégrité des données', () => {
   it('effectifs de questions attendus par profil', () => {
     expect(FAQ.rex).toHaveLength(46); // + besoin et ressources jour par jour ; + jours fériés ; + HS des semaines à cheval ; + TXR modulé par mois ; + perspectives obligatoires ; + activité funéraire ; + deux agences ; + annuler / rétablir, seuil masse salariale, graphique CA mensuel ; + ordre de l'écran Présence, compteur des congés, + valeurs en orange (saisie du DR), parcours des profils (nov. 2026) : + versions, autres absences, calendrier, résultat d'exploitation, charges, masse salariale
     expect(FAQ.cg).toHaveLength(37); // + détail du calcul de la masse salariale ; + % du CA par mois, + quotes-parts siège/régulation, + réimport du registre, calendrier scolaire, structures, IS et participation
-    expect(FAQ.valideur).toHaveLength(22); // + saisir à la place d'un REX, + consolidation, agences non rattachées, résultat net, écrans du DF
+    expect(FAQ.valideur).toHaveLength(23); // + suivi des validations ; + saisir à la place d'un REX, + consolidation, agences non rattachées, résultat net, écrans du DF
     expect(FAQ.admin).toHaveLength(9);
     expect(FAQ.df).toHaveLength(7); // directeur financier : consultation REX, détail MS, calcul MS, congés, MS non roulante, lecture seule
     expect(FAQ.commun).toHaveLength(3); // mot de passe, statuts, contacts
