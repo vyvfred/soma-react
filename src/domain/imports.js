@@ -13,7 +13,8 @@ export const AGENCE_MAP = {
   'LE MANS': 'LE MANS', 'LIMOGES': 'LIMOGES', 'MOISSAC': 'MOISSAC', 'NANTES': 'NANTES',
   'PARTHENAY': 'PARTHENAY', 'POITIERS': 'POITIERS', 'RENNES': 'RENNES', 'SIEGE': 'SIEGE',
   'ST GILLES': 'SAINT GILLES CROIX DE VIE', 'THYEZ': 'THYEZ', 'TOULOUSE': 'TOULOUSE',
-  'TOURS': 'TOURS', 'TULLE': 'TULLE', 'VANNES': 'VANNES'
+  'TOURS': 'TOURS', 'TULLE': 'TULLE', 'VANNES': 'VANNES',
+  'TAXI PLUS': 'TAXI PLUS', 'TAXIPLUS': 'TAXI PLUS', 'TAXI +': 'TAXI PLUS', 'TAXI+': 'TAXI PLUS'
 };
 
 const sansAccents = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');

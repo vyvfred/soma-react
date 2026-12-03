@@ -48,3 +48,19 @@ describe('Masse salariale / CA par mois', () => {
     expect(m.ms[3]).toBeGreaterThan(0);
   });
 });
+
+describe('Sociétés : Taxi Plus séparée de VYV Ambulance', async () => {
+  const { agencesOps, societeDe } = await import('../config/agences.js');
+  const { consolideReseau } = await import('./consolideSIG.js');
+  it('listes par société, consolidations séparées', () => {
+    expect(agencesOps('TAXI_PLUS').map((a) => a.nom)).toEqual(['TAXI PLUS']);
+    expect(agencesOps('VYV').some((a) => a.nom === 'TAXI PLUS')).toBe(false);
+    expect(agencesOps().some((a) => a.nom === 'TAXI PLUS')).toBe(true);
+    expect(societeDe('THYEZ')).toBe('VYV'); expect(societeDe('TAXI PLUS')).toBe('TAXI_PLUS');
+    const map = { THYEZ: { statut: 'brouillon', data: ag() }, 'TAXI PLUS': { statut: 'brouillon', data: ag() } };
+    const vyv = consolideReseau(map, agencesOps('VYV'), false), tp = consolideReseau(map, agencesOps('TAXI_PLUS'), true);
+    expect(vyv.nbAgences).toBe(1); expect(tp.nbAgences).toBe(1);
+    expect(Object.keys(tp.structures)).toHaveLength(0);
+    expect(tp.total["Chiffre d'affaires"]).toBeGreaterThan(0);
+  });
+});

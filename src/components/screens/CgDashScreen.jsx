@@ -83,7 +83,7 @@ export default function CgDashScreen() {
   );
 
   if (vue === 'superv') {
-    const sv = supervisionReseau(ops, map);
+    const sv = supervisionReseau(agencesOps('VYV'), map); // supervision des budgets : VYV Ambulance seule (Taxi Plus a ses propres écrans de synthèse)
     return (
       <div className="card" data-testid="cgdash-superv">
         {entete('Tableau de bord du réseau')}
