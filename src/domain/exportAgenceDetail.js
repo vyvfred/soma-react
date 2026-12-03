@@ -11,7 +11,7 @@
 // en % du CA sont des formules ; la répartition jour par jour des contrats, les fériés chômés, la maladie du mois
 // et la masse salariale par période de paie viennent du moteur SOMA (valeurs grises), avec une colonne de contrôle.
 import {
-  M, T, hsRows, joursSemaine, mainMonth, chMois, txrDuMois, caFunMois, partRoulant, isRoulant, lignesSIG, ann,
+  M, T, tauxISAuto, hsRows, joursSemaine, mainMonth, chMois, txrDuMois, caFunMois, partRoulant, isRoulant, lignesSIG, ann,
   coutHoraireImproductif, hs50Auto, tauxHS50Mois, hsDuMois, coefHSSemaine, paieParPeriodes, payrollMonth, estStructure,
   indemnitesSemaine, paiesSemaine, hsTot, coutHSTotal, CP_HEURES_JOUR, amount
 } from './calculations.js';
@@ -214,6 +214,10 @@ function feuilleResultat(a, role, cal, ms) {
         'RESULTAT NET': (c) => [(ref('RESULTAT COURANT AVANT IMPOT', c) || '0') + '+' + (ref('RESULTAT EXCEPTIONNEL', c) || '0')].concat(somme(['Impôt sur les sociétés', 'Participation aux bénéfices'], c).map((s) => '-' + s)).join('')
       }[lib];
       cells = parMois((c) => fx(f ? f(c) : '0', null, 'eur', 'total'));
+    } else if (lib === 'Impôt sur les sociétés' && tauxISAuto(a)) {
+      const t = tauxISAuto(a);
+      mode = Math.round(t * 100) + ' % × (RCAI + exceptionnel) annuels / 12';
+      cells = parMois(() => fx(t + '*($O$' + ligneDe['RESULTAT COURANT AVANT IMPOT'] + '+$O$' + ligneDe['RESULTAT EXCEPTIONNEL'] + ')/12', null, 'eur'));
     } else if (x && x.mode === 'pct') {
       mode = (+x.pct || 0) + ' % du CA';
       cells = parMois((c) => fx(caRef(c) + '*' + (+x.pct || 0) + '/100', null, 'eur'));

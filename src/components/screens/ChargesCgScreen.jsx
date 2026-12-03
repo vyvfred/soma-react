@@ -1,7 +1,7 @@
 import TexteLectureSeule from '../TexteLectureSeule.jsx';
 import { useBudget } from '../../context/BudgetContext.jsx';
 import { prefillCharges } from '../../domain/prefillCharges.js';
-import { estStructure, estSiege, LIGNES_SIEGE, LIGNES_QUOTE_PART } from '../../domain/calculations.js';
+import { estStructure, estSiege, LIGNES_SIEGE, LIGNES_QUOTE_PART, tauxISAuto } from '../../domain/calculations.js';
 import { manual, T, M, costHourJuin, msNRMensuel, ratioMaintien, fmtCoutH, etpNR, coutJourCPNR } from '../../domain/calculations.js';
 import { chargesInsight } from '../../domain/chargesInsight.js';
 import { euro } from '../../domain/format.js';
@@ -122,6 +122,11 @@ function ChargesAgence() {
         <div data-testid="structure-note" style={{ marginBottom: 14, padding: '10px 14px', background: 'rgba(74,158,255,.08)', border: '1px solid var(--blue2)', fontSize: 13, color: 'var(--blue2)' }}>
           <b>{a.name}</b> est une structure : ses charges se saisissent ici, son <b>chiffre d'affaires</b> et sa <b>masse salariale</b> dans Ouvrir une agence, en lignes mois par mois.
           {estSiege(a) ? <> Le Siège porte aussi l'<b>impôt sur les sociétés</b> et la <b>participation aux bénéfices</b> : résultat net = résultat courant avant impôt + résultat exceptionnel − IS − participation.</> : null}
+        </div>
+      ) : null}
+      {tauxISAuto(a) ? (
+        <div data-testid="is-auto-note" style={{ marginBottom: 14, padding: '10px 14px', background: 'rgba(74,158,255,.08)', border: '1px solid var(--blue2)', fontSize: 13, color: 'var(--blue2)' }}>
+          L'<b>impôt sur les sociétés</b> de {a.name} se calcule tout seul : (résultat courant avant impôt + résultat exceptionnel) × {Math.round(tauxISAuto(a) * 100)} %, réparti sur 12 mois. Rien à saisir ici.
         </div>
       ) : null}
 
