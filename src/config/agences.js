@@ -7,6 +7,8 @@ export const AGENCES =[
   {nom:'NANTES',zone:'B'},{nom:'ANGERS',zone:'B'},{nom:'LAVAL',zone:'B'},{nom:'LE MANS',zone:'B'},
   {nom:'RENNES',zone:'B'},{nom:'VANNES',zone:'B'},{nom:'EVREUX',zone:'B'},{nom:'TOURS',zone:'B'},
   {nom:'CAHORS',zone:'C'},{nom:'MOISSAC',zone:'C'},{nom:'TOULOUSE',zone:'C'},
+  // Autre société du groupe (déc. 2026) : une seule agence, mêmes écrans et même circuit, chiffres séparés de VYV Ambulance
+  {nom:'TAXI PLUS',zone:'A',societe:'TAXI_PLUS'},
   // Entités hors agences opérationnelles
   {nom:'SIEGE',zone:'B',type:'hors-agence'},
   {nom:'CENTRE DE FORMATION',zone:'B',type:'hors-agence'},
@@ -15,7 +17,20 @@ export const AGENCES =[
 ];
 
 
+// Sociétés (déc. 2026). Les structures (siège, formation…) appartiennent à VYV Ambulance.
+export const SOCIETES = [
+  { cle: 'VYV', lib: 'VYV Ambulance', structures: true },
+  { cle: 'TAXI_PLUS', lib: 'Taxi Plus', structures: false }
+];
+export const SOCIETE_DEFAUT = 'VYV';
+export function societeDe(nom) {
+  const a = AGENCES.find((x) => x.nom === nom);
+  return (a && a.societe) || 'VYV';
+}
+export function libSociete(cle) { const s = SOCIETES.find((x) => x.cle === cle); return s ? s.lib : cle; }
+
 // Agences opérationnelles (exclut les entrées non-opérationnelles marquées `type`).
-export function agencesOps() {
-  return AGENCES.filter((a) => !a.type);
+// societe : 'VYV', 'TAXI_PLUS'… ; sans argument ou 'toutes' : toutes les sociétés (listes de choix d'agence)
+export function agencesOps(societe) {
+  return AGENCES.filter((a) => !a.type && (!societe || societe === 'toutes' || (a.societe || 'VYV') === societe));
 }

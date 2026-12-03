@@ -13,6 +13,7 @@ import { toast as toaster } from '../Toast.jsx';
 import ReperesBloc from '../ReperesBloc.jsx';
 import { chargerReperes } from '../../lib/reperesApi.js';
 import { etatCircuit } from '../../domain/suiviValidation.js';
+import { societeDe } from '../../config/agences.js';
 
 function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consultatif, repere }) {
   const { agence, v, d } = item;
@@ -150,7 +151,7 @@ export default function ValidationScreen() {
 
       {state.aValider.map((it) => (
         <BudgetCard consultatif={!!profile.consultatif} repere={reperes[it.agence]} key={it.agence} item={it} role={profile.role} parNom={parNom} onDecided={onDecided}
-          autres={state.tous.filter((x) => x.agence !== it.agence).map((x) => x.d)}
+          autres={state.tous.filter((x) => x.agence !== it.agence && societeDe(x.agence) === societeDe(it.agence)).map((x) => x.d)}
           onConsulter={(ag) => navigate('__consulter', ag)} />
       ))}
 

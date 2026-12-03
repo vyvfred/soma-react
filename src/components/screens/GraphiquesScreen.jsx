@@ -90,7 +90,7 @@ export default function GraphiquesScreen() {
   if (state.loading) return <div className="card"><h2>Graphiques</h2><p className="hint">Chargement…</p></div>;
   if (state.error) return <div className="card"><h2>Graphiques</h2><p className="hint">Erreur : {state.error}</p></div>;
 
-  const rows = computeGraphiquesRows(state.map || {}, agencesOps());
+  const rows = computeGraphiquesRows(state.map || {}, agencesOps('VYV'));
 
   return (
     <div className="card">

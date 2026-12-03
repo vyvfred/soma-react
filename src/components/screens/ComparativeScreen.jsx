@@ -46,7 +46,7 @@ export default function ComparativeScreen() {
   if (state.loading) return <div className="card"><h2>Vue comparative</h2><p className="hint">Chargement des budgets du réseau…</p></div>;
   if (state.error) return <div className="card"><h2>Vue comparative</h2><p className="hint">Impossible de charger les budgets : {state.error}</p></div>;
 
-  const ops = agencesOps();
+  const ops = agencesOps('VYV');
   const { rows, withData, medians, atypiques } = computeComparative(state.map || {}, ops);
 
   let insight = '';

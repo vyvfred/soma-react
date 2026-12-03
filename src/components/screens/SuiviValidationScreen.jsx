@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadBudgetsForValidation, loadAffectationData } from '../../lib/budgetApi.js';
-import { agencesOps } from '../../config/agences.js';
+import { agencesOps, societeDe } from '../../config/agences.js';
+import SelecteurSociete, { useSociete } from '../SelecteurSociete.jsx';
 import { STRUCTURES } from '../../domain/calculations.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { suiviValidations, COLONNES, LIB_ROLE, SEUIL_ATTENTE_JOURS, SEUIL_REFUS_JOURS, messageRelance } from '../../domain/suiviValidation.js';
@@ -60,6 +61,7 @@ export default function SuiviValidationScreen() {
   const { profile } = useAuth();
   const [st, setSt] = useState({ loading: true });
   const [choix, setChoix] = useState(null);
+  const [societe, setSociete] = useSociete();
   const [retardSeul, setRetardSeul] = useState(false);
   const [copie, setCopie] = useState(null);
   useEffect(() => {
@@ -68,13 +70,13 @@ export default function SuiviValidationScreen() {
       .then(([{ budgets, noRegion }, aff]) => {
         const drPar = {};
         if (aff) Object.keys(aff.agMap || {}).forEach((nom) => { const d = (aff.drs || []).find((x) => x.region_id && x.region_id === aff.agMap[nom]); if (d) drPar[nom] = d.nom; });
-        const noms = profile.role === 'dr' ? budgets.map((b) => b.agence) : agencesOps().map((o) => o.nom);
+        const noms = profile.role === 'dr' ? budgets.map((b) => b.agence) : agencesOps('toutes').map((o) => o.nom);
         if (on) setSt({ loading: false, rows: budgets, noms: noms.filter((n) => !STRUCTURES.includes(n)), drPar, noRegion });
       })
       .catch((e) => on && setSt({ loading: false, error: e.message }));
     return () => { on = false; };
   }, []);
-  const s = useMemo(() => (st.rows ? suiviValidations(st.rows, st.noms, st.drPar) : null), [st.rows, st.noms, st.drPar]);
+  const s = useMemo(() => (st.rows ? suiviValidations(st.rows, st.noms.filter((n) => societeDe(n) === societe), st.drPar) : null), [st.rows, st.noms, st.drPar, societe]);
   if (st.loading) return <div className="card"><p className="hint">Chargement des budgets…</p></div>;
   if (st.error) return <div className="card"><p className="hint">Erreur : {st.error}</p></div>;
   if (st.noRegion) return <div className="card"><p className="hint">Aucune agence n'est rattachée à votre région.</p></div>;
@@ -84,7 +86,7 @@ export default function SuiviValidationScreen() {
   const d = s.delais;
   return (
     <div className="card" data-testid="suivi-validation">
-      <h2 style={{ marginBottom: 6 }}>Suivi des validations</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}><h2 style={{ margin: 0 }}>Suivi des validations</h2><SelecteurSociete valeur={societe} onChange={setSociete} /></div>
       <p className="hint" style={{ margin: '0 0 12px' }}>
         Où en est chaque budget, depuis combien de jours ouvrés, et qui doit encore décider. En orange : plus de {SEUIL_ATTENTE_JOURS} jours d'attente à une étape, ou un refus pas corrigé depuis plus de {SEUIL_REFUS_JOURS} jours. Cliquez sur une agence pour voir la vie de son budget.
       </p>

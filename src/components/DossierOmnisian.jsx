@@ -16,7 +16,7 @@ function telecharger(texte, nom, ext, type) {
 export default function DossierOmnisian({ profile }) {
   const [agence, setAgence] = useState('');
   const [etat, setEtat] = useState('');
-  const ops = agencesOps();
+  const ops = agencesOps('VYV');
 
   const generer = async () => {
     const { budgets } = await loadBudgetsForValidation(profile);

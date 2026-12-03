@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadNetworkBudgets } from '../../lib/budgetApi.js';
 import { agencesOps } from '../../config/agences.js';
+import SelecteurSociete, { useSociete } from '../SelecteurSociete.jsx';
 import { statutLabel } from '../../config/statut.js';
 import { STRUCTURES } from '../../domain/calculations.js';
 import { entiteDepuisBudget } from '../../domain/consolideSIG.js';
@@ -11,15 +12,16 @@ const p0 = (v) => Math.round(v) + ' %';
 // Qui a écrit les budgets : part des champs remplis par le REX et par le DR, par agence (direction générale et financière)
 export default function AuteursScreen() {
   const [st, setSt] = useState({ loading: true, map: null, error: null });
+  const [societe, setSociete] = useSociete();
   useEffect(() => { let on = true; loadNetworkBudgets().then((map) => on && setSt({ loading: false, map })).catch((e) => on && setSt({ loading: false, error: e.message })); return () => { on = false; }; }, []);
   const lignes = useMemo(() => {
     if (!st.map) return [];
-    return agencesOps().filter((o) => !STRUCTURES.includes(o.nom)).map(({ nom }) => {
+    return agencesOps(societe).filter((o) => !STRUCTURES.includes(o.nom)).map(({ nom }) => {
       const b = st.map[nom];
       let a = null; try { a = b && b.data ? entiteDepuisBudget(nom, b.data) : null; } catch (e) { a = null; }
       return { nom, statut: b ? statutLabel(b.statut) : 'non commencé', au: a ? auteursBudget(a) : null };
     }).sort((x, y) => ((y.au ? y.au.pctDR : -1) - (x.au ? x.au.pctDR : -1)) || x.nom.localeCompare(y.nom));
-  }, [st.map]);
+  }, [st.map, societe]);
   if (st.loading) return <div className="card"><p className="hint">Chargement des budgets…</p></div>;
   if (st.error) return <div className="card"><p className="hint">Erreur : {st.error}</p></div>;
   const tot = lignes.reduce((s, l) => { if (l.au) { s.t += l.au.total; s.d += l.au.dr; } return s; }, { t: 0, d: 0 });
@@ -27,7 +29,7 @@ export default function AuteursScreen() {
   const td = { padding: '6px 8px', textAlign: 'right', whiteSpace: 'nowrap' };
   return (
     <div className="card" data-testid="auteurs">
-      <h2 style={{ marginBottom: 6 }}>Qui a écrit les budgets</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}><h2 style={{ margin: 0 }}>Qui a écrit les budgets</h2><SelecteurSociete valeur={societe} onChange={setSociete} /></div>
       <p className="hint" style={{ margin: '0 0 12px' }}>
         Pour chaque budget, la part des valeurs saisies par le REX et celle saisie par le DR à sa place (valeurs en orange dans SOMA).
         Une valeur jamais modifiée par le DR compte pour le REX, y compris l'équipe importée par le contrôle de gestion.

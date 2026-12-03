@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { loadNetworkBudgets, loadAgencesRegion } from '../../lib/budgetApi.js';
 import { chargerReperes } from '../../lib/reperesApi.js';
 import { agencesOps } from '../../config/agences.js';
+import SelecteurSociete, { useSociete } from '../SelecteurSociete.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { evolutionReseau, INDICATEURS_EVOLUTION } from '../../domain/evolution2027.js';
 
@@ -20,6 +21,7 @@ export default function EvolutionScreen() {
   const { profile } = useAuth();
   const [st, setSt] = useState({ loading: true });
   const [ind, setInd] = useState('tous');
+  const [societe, setSociete] = useSociete();
   useEffect(() => {
     let on = true;
     const estDR = profile && profile.role === 'dr';
@@ -30,16 +32,16 @@ export default function EvolutionScreen() {
   }, []);
   const ev = useMemo(() => {
     if (!st.map) return null;
-    const ops = st.region ? agencesOps().filter((o) => st.region.includes(o.nom)) : agencesOps();
+    const ops = st.region ? agencesOps(societe).filter((o) => st.region.includes(o.nom)) : agencesOps(societe);
     return evolutionReseau(st.map, st.rep || {}, ops);
-  }, [st.map, st.rep, st.region]);
+  }, [st.map, st.rep, st.region, societe]);
   if (st.loading) return <div className="card"><p className="hint">Chargement…</p></div>;
   if (st.error || !ev) return <div className="card"><p className="hint">Erreur : {st.error}</p></div>;
   const inds = ind === 'tous' ? INDICATEURS_EVOLUTION : INDICATEURS_EVOLUTION.filter((i) => i.cle === ind);
   const td = { padding: '5px 8px', textAlign: 'right', whiteSpace: 'nowrap' };
   return (
     <div className="card" data-testid="evolution">
-      <h2 style={{ marginBottom: 6 }}>Évolution 2026 → budget 2027</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}><h2 style={{ margin: 0 }}>Évolution 2026 → budget 2027</h2><SelecteurSociete valeur={societe} onChange={setSociete} /></div>
       <p className="hint" style={{ margin: '0 0 12px' }}>
         2026 = atterrissage : réalisé des mois clos et estimation du contrôle de gestion pour les autres. L'EBE 2026 prend le budget 2026 des mois non clos (*).
         TXR 2026 : valeur des Données agences ; TXR 2027 : TXR moyen du budget.

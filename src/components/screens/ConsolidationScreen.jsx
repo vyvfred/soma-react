@@ -7,7 +7,8 @@ import { T, STRUCTURES, LIB_STRUCTURES } from '../../domain/calculations.js';
 import { pct } from '../../domain/format.js';
 import { loadNetworkBudgets, loadAgencesRegion } from '../../lib/budgetApi.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { agencesOps } from '../../config/agences.js';
+import { agencesOps, libSociete } from '../../config/agences.js';
+import SelecteurSociete, { useSociete } from '../SelecteurSociete.jsx';
 import { statutLabel } from '../../config/statut.js';
 import { computeConsolidation } from '../../domain/consolidation.js';
 import { detailAvancement } from '../../domain/avancement.js';
@@ -55,6 +56,7 @@ export default function ConsolidationScreen() {
   const [exportEtat, setExportEtat] = useState('');
   const { profile } = useAuth();
   const nav = useNav();
+  const [societe, setSociete] = useSociete();
   // Lien discret vers le détail des calculs de l'agence (contrôle de gestion, direction financière, directions nationales)
   const lienDetail = ['cg', 'df', 'dg', 'pdg'].includes(profile && profile.role);
   // DR : périmètre limité aux agences de sa région, sans les structures du siège
@@ -70,20 +72,20 @@ export default function ConsolidationScreen() {
   // Masse salariale / CA par agence et par mois
   const msMois = useMemo(() => {
     if (!state.map) return null;
-    const opsC = state.region ? agencesOps().filter((o) => state.region.includes(o.nom)) : agencesOps();
+    const opsC = state.region ? agencesOps(societe).filter((o) => state.region.includes(o.nom)) : agencesOps(societe);
     try { return msCaParMois(state.map, opsC); } catch (e) { return null; }
-  }, [state.map, state.region]);
+  }, [state.map, state.region, societe]);
   // Compte de résultat consolidé : agences + 4 structures (calculé une fois par chargement)
   const conso = useMemo(() => {
     if (!state.map) return null;
-    const opsC = state.region ? agencesOps().filter((o) => state.region.includes(o.nom)) : agencesOps();
-    try { return consolideReseau(state.map, opsC, !!state.region); } catch (e) { return { erreur: e.message }; }
-  }, [state.map, state.region]);
+    const opsC = state.region ? agencesOps(societe).filter((o) => state.region.includes(o.nom)) : agencesOps(societe);
+    try { return consolideReseau(state.map, opsC, !!state.region || societe !== 'VYV'); } catch (e) { return { erreur: e.message }; }
+  }, [state.map, state.region, societe]);
 
   if (state.loading) return <div className="card"><h2>Consolidation</h2><p className="hint">Chargement des budgets du réseau…</p></div>;
   if (state.error) return <div className="card"><h2>Consolidation</h2><p className="hint">Erreur : {state.error}</p></div>;
 
-  const ops = state.region ? agencesOps().filter((o) => state.region.includes(o.nom)) : agencesOps();
+  const ops = state.region ? agencesOps(societe).filter((o) => state.region.includes(o.nom)) : agencesOps(societe);
   if (state.region && !ops.length) {
     return <div className="card"><h2>Consolidation de ma région</h2><p className="hint" data-testid="conso-region-vide">Aucune agence n'est encore rattachée à votre région. Le contrôleur de gestion doit vous les affecter.</p></div>;
   }
@@ -111,10 +113,10 @@ export default function ConsolidationScreen() {
   return (
     <div className="card">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
-        <h2 style={{ margin: 0 }}>{region ? 'Consolidation de ma région' : 'Consolidation réseau'}</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><h2 style={{ margin: 0 }}>{region ? 'Consolidation de ma région' : 'Consolidation réseau'}</h2><SelecteurSociete valeur={societe} onChange={setSociete} /></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{lienDetail || estDR ? <BoutonExportDetaille testid="export-detaille-toutes" libelle="📦 Budgets détaillés (zip)" nomZip={'SOMA_budgets_detailles_2027_' + new Date().toISOString().slice(0, 10) + '.zip'} titre="Un classeur Excel détaillé par agence, avec tous les calculs"
           fichiers={() => Object.keys(mapAgences).map((nom) => { try { return fichierDepuisReseau(nom, mapAgences[nom], profile.role); } catch (e) { return null; } })} /> : null}{lienDetail || estDR ? <BoutonExportDetaille testid="export-reseau-compile" libelle={region ? '📊 Budget région compilé (Excel)' : '📊 Budget réseau compilé (Excel)'} titre="Un seul classeur avec toutes les agences : synthèse, compte de résultat par entité et consolidé par mois, heures supplémentaires, base de données"
-          fichiers={() => ({ nom: nomFichierReseau(region), modele: classeurReseau(state.map || {}, ops, { region }) })} /> : null}<button data-testid="actualiser" onClick={() => setK((x) => x + 1)} style={{ width: 'auto', margin: 0, fontSize: 11, padding: '6px 12px' }}>↺ Actualiser</button><button data-testid="export-consolidation" disabled={exportEtat === 'cours'}
+          fichiers={() => ({ nom: nomFichierReseau(region), modele: classeurReseau(state.map || {}, ops, { region: region || societe !== 'VYV', perimetre: (region ? 'ma région' : 'réseau') + ' · ' + libSociete(societe) }) })} /> : null}<button data-testid="actualiser" onClick={() => setK((x) => x + 1)} style={{ width: 'auto', margin: 0, fontSize: 11, padding: '6px 12px' }}>↺ Actualiser</button><button data-testid="export-consolidation" disabled={exportEtat === 'cours'}
           onClick={async () => {
             setExportEtat('cours');
             try { await telechargerClasseur(feuillesConsolidation(mapAgences, ops).concat(conso && !conso.erreur ? [feuilleConsolide(conso, region)] : []), nomFichierConsolidation()); setExportEtat('ok'); }
