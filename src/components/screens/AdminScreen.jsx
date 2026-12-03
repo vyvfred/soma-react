@@ -10,7 +10,7 @@ import { roleLabel } from '../../config/roles.js';
 import { euro } from '../../domain/format.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
-const ROLES = ['rex', 'dr', 'cg', 'df', 'dg', 'pdg', 'admin'];
+const ROLES = ['rex', 'dr', 'cg', 'df', 'dg', 'pdg', 'admin', 'gardes'];
 
 export default function AdminScreen() {
   const [state, setState] = useState({ loading: true, error: null, users: [], budgets: [] });
@@ -112,7 +112,7 @@ export default function AdminScreen() {
           <tbody>
             {state.users.map((u) => (
               <tr key={u.id}>
-                <td style={{ padding: '4px 8px' }}><b>{u.nom}</b>{Array.isArray(u.roles_consultatifs) && u.roles_consultatifs.includes(u.role) ? <span data-testid={'badge-consultation-' + u.id} title="Compte de consultation : tous les rôles en lecture seule" style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', border: '1px solid var(--border)', color: 'var(--ink65)' }}>👁 consultation</span> : null}</td>
+                <td style={{ padding: '4px 8px' }}><b>{u.nom}</b>{u.fonction ? <div style={{ fontSize: 11, color: 'var(--ink65)' }}>{u.fonction}</div> : null}{Array.isArray(u.roles_consultatifs) && u.roles_consultatifs.includes(u.role) ? <span data-testid={'badge-consultation-' + u.id} title="Compte de consultation : tous les rôles en lecture seule" style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', border: '1px solid var(--border)', color: 'var(--ink65)' }}>👁 consultation</span> : null}</td>
                 <td style={{ padding: '4px 8px', fontSize: 11, color: 'var(--ink65)' }}>{u.email}</td>
                 <td style={{ padding: '4px 8px' }}>
                   <select value={u.role} onChange={(e) => act(() => updateUserRole(u.id, e.target.value), 'Rôle mis à jour.')}>

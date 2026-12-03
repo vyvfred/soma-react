@@ -94,6 +94,8 @@ export function navForRole(role) {
       return { panels: PANELS_DG, landing: 'validation', group: 'Direction (DG, directeurs opérationnels)' };
     case 'admin':
       return { panels: PANELS_ADMIN, landing: 'admin', group: 'Administration' };
+    case 'gardes':
+      return { panels: [['aide', 'Aide']], landing: 'aide', group: 'Appli Gardes seulement' };
     default:
       return { panels: [['aide', 'Aide']], landing: 'aide', group: '' };
   }

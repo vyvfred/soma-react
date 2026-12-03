@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { BudgetProvider } from '../context/BudgetContext.jsx';
 import { NavContext } from '../context/NavContext.jsx';
 import { navForRole } from '../config/panels.js';
-import { roleLabel } from '../config/roles.js';
+import { roleLabel, libellePersonne } from '../config/roles.js';
 import { agencesOps } from '../config/agences.js';
 import PlaceholderPanel from './PlaceholderPanel.jsx';
 import { screenFor } from './screens/index.js';
@@ -220,6 +220,11 @@ export default function AppShell() {
           <button data-testid="consult-retour" onClick={() => { setConsult(null); setActive(retour || 'validation'); }}>↩ Revenir {({ suivi: 'au suivi des REX', consolidation: 'à la consolidation', comparative: 'à la vue comparative', admin: 'à l\'administration', cgdash: 'au tableau de bord' })[retour] || 'à la validation'}</button>
         </div>
       ) : null}
+      {profile.role === 'gardes' ? (
+        <div data-testid="bandeau-gardes" style={{ padding: '8px 14px', textAlign: 'center', fontSize: 13, background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
+          Votre compte donne accès à l'appli Gardes, pas aux budgets : <a href="https://soma-gardes.netlify.app">ouvrir l'appli Gardes</a>
+        </div>
+      ) : null}
       {profile.consultatif ? (
         <div data-testid="bandeau-consultatif" style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', flexWrap: 'wrap', padding: '6px 14px', background: 'var(--bg2)', borderBottom: '1px solid var(--border)', fontSize: 12.5, color: 'var(--ink65)' }}>
           <span>Vue {roleLabel(profile.role)} en consultation : vous voyez tout, sans rien modifier ni valider. Changez de vue avec le sélecteur Profil en haut.</span>
@@ -257,7 +262,7 @@ export default function AppShell() {
           <ChoixProfil />
           <BoutonTheme />
           <span className="soma-user-nom">{profile.nom}</span>
-          <span className="soma-role-pill">{roleLabel(profile.role)}</span>
+          <span className="soma-role-pill">{profile.role === 'gardes' ? libellePersonne(profile) : roleLabel(profile.role)}</span>
           {mesAgences.length > 1 && !consult ? (
             <select data-testid="choix-agence-rex" title="Choisissez l'agence" value={agenceREX}
               onChange={(e) => setRexAgence(e.target.value)} style={{ width: 'auto', fontSize: 12, padding: '4px 8px' }}>
