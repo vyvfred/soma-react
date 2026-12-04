@@ -10,7 +10,7 @@ export function sigAnnuelEntite(a) {
   for (let m = 0; m < 12; m++) {
     const sg = sig(a, m);
     T.forEach((r) => {
-      out[r.label] += (r.type === 'subtotal' || r.label === "Chiffre d'affaires" || r.label === 'Charges de personnel') ? (sg[r.label] || 0) : manual(a, r.label, m);
+      out[r.label] += (r.type === 'subtotal' || r.label === "Chiffre d'affaires" || r.label === 'Charges de personnel') ? (sg[r.label] || 0) : r.label === 'Impôt sur les sociétés' ? amount(a, r.label, m) : manual(a, r.label, m);
     });
   }
   return out;

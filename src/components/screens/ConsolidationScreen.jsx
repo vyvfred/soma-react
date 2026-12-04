@@ -90,7 +90,9 @@ export default function ConsolidationScreen() {
     return <div className="card"><h2>Consolidation de ma région</h2><p className="hint" data-testid="conso-region-vide">Aucune agence n'est encore rattachée à votre région. Le contrôleur de gestion doit vous les affecter.</p></div>;
   }
   const region = !!state.region;
-  const cols = region ? [] : STRUCTURES;
+  // Sans structures : vue d'un DR, ou société autre que VYV (Taxi Plus n'a ni siège ni structures)
+  const sansStruct = region || societe !== 'VYV';
+  const cols = sansStruct ? [] : STRUCTURES;
   // Les structures (Siège, Formation…) ne comptent pas dans l'avancement des agences
   const mapAgences = Object.fromEntries(Object.entries(state.map || {}).filter(([nom]) => ops.some((o) => o.nom === nom)));
   const c = computeConsolidation(mapAgences, ops);
@@ -200,7 +202,7 @@ export default function ConsolidationScreen() {
                   Le résultat net = résultat courant avant impôt + résultat exceptionnel − impôt sur les sociétés − participation aux bénéfices (portés par le Siège).
                 </p>
                 )}
-                {!region && STRUCTURES.some((n) => !conso.structures[n].present) ? (
+                {!sansStruct && STRUCTURES.some((n) => !conso.structures[n].present) ? (
                   <div style={{ fontSize: 12, color: 'var(--orange, #c45300)', marginBottom: 10 }}>⚠ Structures pas encore saisies : {STRUCTURES.filter((n) => !conso.structures[n].present).map((n) => LIB_STRUCTURES[n]).join(', ')}.</div>
                 ) : null}
                 {conso.erreurs.length ? <div style={{ fontSize: 12, color: 'var(--orange, #c45300)', marginBottom: 10 }}>⚠ Calcul impossible pour : {conso.erreurs.join(', ')}.</div> : null}
@@ -208,9 +210,9 @@ export default function ConsolidationScreen() {
                   <table className="prev-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }} data-testid="conso-sig-table">
                     <thead>
                       <tr>
-                        <th style={{ textAlign: 'left' }}>Rubrique</th><th>{region ? 'Région' : 'Agences'}</th>
+                        <th style={{ textAlign: 'left' }}>Rubrique</th><th>{region ? 'Région' : sansStruct ? libSociete(societe) : 'Agences'}</th>
                         {cols.map((n) => <th key={n}>{LIB_STRUCTURES[n]}</th>)}
-                        {region ? null : <th>Consolidé</th>}<th>% CA</th>
+                        {sansStruct ? null : <th>Consolidé</th>}<th>% CA</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -222,7 +224,7 @@ export default function ConsolidationScreen() {
                             {estDetailSIG(r.label) ? <td style={{ paddingLeft: 18, fontStyle: 'italic' }}>{libLigneSIG(r.label)}</td> : <td><b>{r.label}</b></td>}
                             <td className={'num' + z(conso.agences[r.label])}>{euro(conso.agences[r.label])}</td>
                             {cols.map((n) => <td key={n} className={'num' + z(conso.structures[n].s[r.label])}>{euro(conso.structures[n].s[r.label])}</td>)}
-                            {region ? null : <td className="num"><b>{euro(conso.total[r.label])}</b></td>}
+                            {sansStruct ? null : <td className="num"><b>{euro(conso.total[r.label])}</b></td>}
                             <td className="num">{caT ? pct((conso.total[r.label] / caT) * 100) : '—'}</td>
                           </tr>
                         );
