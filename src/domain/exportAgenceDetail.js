@@ -216,8 +216,8 @@ function feuilleResultat(a, role, cal, ms) {
       cells = parMois((c) => fx(f ? f(c) : '0', null, 'eur', 'total'));
     } else if (lib === 'Impôt sur les sociétés' && tauxISAuto(a)) {
       const t = tauxISAuto(a);
-      mode = Math.round(t * 100) + ' % × (RCAI + exceptionnel) annuels / 12';
-      cells = parMois(() => fx(t + '*($O$' + ligneDe['RESULTAT COURANT AVANT IMPOT'] + '+$O$' + ligneDe['RESULTAT EXCEPTIONNEL'] + ')/12', null, 'eur'));
+      mode = Math.round(t * 100) + ' % × (RCAI + exceptionnel) du mois';
+      cells = parMois((c) => fx(t + '*(' + c + ligneDe['RESULTAT COURANT AVANT IMPOT'] + '+' + c + ligneDe['RESULTAT EXCEPTIONNEL'] + ')', null, 'eur'));
     } else if (x && x.mode === 'pct') {
       mode = (+x.pct || 0) + ' % du CA';
       cells = parMois((c) => fx(caRef(c) + '*' + (+x.pct || 0) + '/100', null, 'eur'));

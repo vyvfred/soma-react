@@ -8,17 +8,16 @@ function agence(nom) {
 }
 
 describe('Impôt sur les sociétés calculé — Taxi Plus', () => {
-  it('impôt = 25 % × (RCAI + exceptionnel) annuels, ÷ 12, et résultat net cohérent', () => {
+  it('impôt du mois = 25 % × (RCAI + exceptionnel) du mois, et résultat net cohérent', () => {
     const a = agence('TAXI PLUS');
-    const base = M.reduce((s, _, m) => s + amount(a, 'RESULTAT COURANT AVANT IMPOT', m) + amount(a, 'RESULTAT EXCEPTIONNEL', m), 0);
-    const is = amount(a, 'Impôt sur les sociétés', 0);
-    expect(is).toBeCloseTo(0.25 * base / 12, 6);
-    expect(amount(a, 'Impôt sur les sociétés', 7)).toBeCloseTo(is, 6);
-    expect(ann(a, 'RESULTAT NET')).toBeCloseTo(base - 0.25 * base, 4);
+    a.rex['Charges exceptionnelles'] = { mode: 'month', values: [5000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
     for (let m = 0; m < 12; m++) {
-      const r = sig(a, m);
-      expect(r['RESULTAT NET']).toBeCloseTo(r['RESULTAT COURANT AVANT IMPOT'] + r['RESULTAT EXCEPTIONNEL'] - is, 6);
+      const r = sig(a, m), base = r['RESULTAT COURANT AVANT IMPOT'] + r['RESULTAT EXCEPTIONNEL'];
+      expect(amount(a, 'Impôt sur les sociétés', m)).toBeCloseTo(0.25 * base, 6);
+      expect(r['RESULTAT NET']).toBeCloseTo(0.75 * base, 6);
     }
+    expect(amount(a, 'Impôt sur les sociétés', 0)).toBeCloseTo(0.25 * (1000 - 5000 + amount(a, 'RESULTAT COURANT AVANT IMPOT', 0)), 6);
+    expect(amount(a, 'Impôt sur les sociétés', 1)).toBeCloseTo(0.25 * (1000 + amount(a, 'RESULTAT COURANT AVANT IMPOT', 1)), 6);
   });
   it('la ligne est visible pour Taxi Plus, pas pour une agence VYV', () => {
     expect(lignesSIG(agence('TAXI PLUS'), 'cg').some((r) => r.label === 'Impôt sur les sociétés')).toBe(true);

@@ -126,7 +126,7 @@ function ChargesAgence() {
       ) : null}
       {tauxISAuto(a) ? (
         <div data-testid="is-auto-note" style={{ marginBottom: 14, padding: '10px 14px', background: 'rgba(74,158,255,.08)', border: '1px solid var(--blue2)', fontSize: 13, color: 'var(--blue2)' }}>
-          L'<b>impôt sur les sociétés</b> de {a.name} se calcule tout seul : (résultat courant avant impôt + résultat exceptionnel) × {Math.round(tauxISAuto(a) * 100)} %, réparti sur 12 mois. Rien à saisir ici.
+          L'<b>impôt sur les sociétés</b> de {a.name} se calcule tout seul : chaque mois, (résultat courant avant impôt + résultat exceptionnel du mois) × {Math.round(tauxISAuto(a) * 100)} %. Rien à saisir ici.
         </div>
       ) : null}
 
