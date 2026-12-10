@@ -57,7 +57,10 @@
   display: flex; align-items: center; justify-content: space-between;
   padding: 12px 24px; background: var(--bg2); border-bottom: 1px solid var(--border);
 }
-.soma-brand { font-family: Outfit, sans-serif; font-weight: 900; font-size: 22px; letter-spacing: -1px; }
+.soma-brand { font-family: Outfit, sans-serif; font-weight: 900; font-size: 22px; letter-spacing: -1px; display: inline-flex; align-items: center; background: #fff; border-radius: 9px; padding: 4px 10px; line-height: 0; }
+.soma-brand img { height: 28px; width: auto; display: block; }
+.soma-auth-logo { display: inline-block; align-self: flex-start; background: #fff; border-radius: 16px; padding: 14px 22px; line-height: 0 !important; }
+.soma-auth-logo img { height: 64px; width: auto; display: block; }
 .soma-user { display: flex; align-items: center; gap: 12px; }
 .soma-user-nom { font-size: 14px; font-weight: 500; }
 .soma-role-pill {
@@ -174,7 +177,8 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield;}
   .soma-topbar { flex-wrap: wrap; gap: 8px; padding: 8px 10px; position: sticky; top: 0; z-index: 900; }
   .soma-burger { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; padding: 0;
     font-size: 20px; background: transparent; color: var(--ink); border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; }
-  .soma-brand { font-size: 18px; }
+  .soma-brand { font-size: 18px; padding: 3px 8px; }
+  .soma-brand img { height: 22px; }
   .soma-user { gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: 1 1 auto; }
   .soma-user-nom { display: none; }
   .soma-role-pill { font-size: 11px; padding: 3px 8px; }
@@ -237,6 +241,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield;}
   .soma-auth { grid-template-rows: auto 1fr; }
   .soma-auth-brand { display: flex !important; padding: 28px 24px 22px; }
   .soma-auth-brand h1 { font-size: 38px; margin-bottom: 6px; }
+  .soma-auth-logo img { height: 44px; }
   .soma-auth-brand .sub { font-size: 14px; }
   .soma-auth-tags { display: none; }
   .soma-auth-form { padding: 24px 24px 40px; justify-content: flex-start; }

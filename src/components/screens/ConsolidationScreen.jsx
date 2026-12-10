@@ -1,4 +1,4 @@
-import { estDetailSIG, libLigneSIG } from '../../domain/calculations.js';
+import { estDetailSIG, libLigneSIG, avecCacheMoteur } from '../../domain/calculations.js';
 import StatutConsultable from '../StatutConsultable.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { consolideReseau, feuilleConsolide, msCaParMois } from '../../domain/consolideSIG.js';
@@ -70,16 +70,31 @@ export default function ConsolidationScreen() {
     return () => { active = false; };
   }, [k]);
   // Masse salariale / CA par agence et par mois
-  const msMois = useMemo(() => {
-    if (!state.map) return null;
-    const opsC = state.region ? agencesOps(societe).filter((o) => state.region.includes(o.nom)) : agencesOps(societe);
-    try { return msCaParMois(state.map, opsC); } catch (e) { return null; }
+  // Compte de résultat consolidé et MS/CA par mois : calculés ensemble (calculs partagés), juste après l'affichage
+  // de la page pour qu'elle ne reste pas figée pendant le calcul.
+  const [calc, setCalc] = useState(null);
+  useEffect(() => {
+    setCalc(null);
+    if (!state.map) return undefined;
+    const t = setTimeout(() => {
+      const opsC = state.region ? agencesOps(societe).filter((o) => state.region.includes(o.nom)) : agencesOps(societe);
+      const r = avecCacheMoteur(() => {
+        let ms = null, co = null;
+        try { ms = msCaParMois(state.map, opsC); } catch (e) { ms = null; }
+        try { co = consolideReseau(state.map, opsC, !!state.region || societe !== 'VYV'); } catch (e) { co = { erreur: e.message }; }
+        return { msMois: ms, conso: co };
+      });
+      setCalc(r);
+    }, 30);
+    return () => clearTimeout(t);
   }, [state.map, state.region, societe]);
-  // Compte de résultat consolidé : agences + 4 structures (calculé une fois par chargement)
-  const conso = useMemo(() => {
+  const msMois = calc ? calc.msMois : null;
+  const conso = calc ? calc.conso : null;
+  const opsAvancement = state.region ? agencesOps(societe).filter((o) => state.region.includes(o.nom)) : agencesOps(societe);
+  const c = useMemo(() => {
     if (!state.map) return null;
-    const opsC = state.region ? agencesOps(societe).filter((o) => state.region.includes(o.nom)) : agencesOps(societe);
-    try { return consolideReseau(state.map, opsC, !!state.region || societe !== 'VYV'); } catch (e) { return { erreur: e.message }; }
+    const mapA = Object.fromEntries(Object.entries(state.map).filter(([nom]) => opsAvancement.some((o) => o.nom === nom)));
+    return computeConsolidation(mapA, opsAvancement);
   }, [state.map, state.region, societe]);
 
   if (state.loading) return <div className="card"><h2>Consolidation</h2><p className="hint">Chargement des budgets du réseau…</p></div>;
@@ -95,7 +110,6 @@ export default function ConsolidationScreen() {
   const cols = sansStruct ? [] : STRUCTURES;
   // Les structures (Siège, Formation…) ne comptent pas dans l'avancement des agences
   const mapAgences = Object.fromEntries(Object.entries(state.map || {}).filter(([nom]) => ops.some((o) => o.nom === nom)));
-  const c = computeConsolidation(mapAgences, ops);
 
   let insight = '<b>' + c.deposes + ' agence' + (c.deposes > 1 ? 's' : '') + ' sur ' + c.total + '</b> ont déposé leur budget';
   if (c.valides > 0) insight += ', dont <b>' + c.valides + '</b> validé' + (c.valides > 1 ? 's' : '') + ' définitivement';
@@ -186,6 +200,7 @@ export default function ConsolidationScreen() {
           </tbody>
         </table>
       </div>
+      {!calc ? <p className="hint" data-testid="conso-calcul" style={{ marginTop: 18 }}>⏳ Calcul du compte de résultat consolidé et de la masse salariale par mois…</p> : null}
       {conso ? (
         <details open data-testid="conso-sig" style={{ border: '1px solid var(--border)', marginTop: 18 }}>
           <summary style={{ cursor: 'pointer', padding: '10px 14px', fontWeight: 600, fontSize: 14 }}>{region ? 'Compte de résultat consolidé de la région 2027' : 'Compte de résultat consolidé 2027'}</summary>

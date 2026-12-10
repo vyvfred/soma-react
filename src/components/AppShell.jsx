@@ -247,7 +247,7 @@ export default function AppShell() {
       {mdpOuvert || recuperation ? <ChangePasswordModal onClose={() => setMdpOuvert(false)} /> : null}
       <header className="soma-topbar">
         <button className="soma-burger" data-testid="menu-mobile" aria-label="Ouvrir le menu" aria-expanded={menuMobile} onClick={() => setMenuMobile(!menuMobile)}>☰</button>
-        <div className="soma-brand">SOMA</div>
+        <div className="soma-brand"><img src={import.meta.env.BASE_URL + 'soma-logo.png'} alt="SOMA" /></div>
         <VersionChip />
         {['rex', 'cg', 'df'].includes(roleNav) || ['cg', 'df'].includes(profile.role) ? <AttentionCenter onNavigate={setActive} /> : null}
         {['cg', 'df'].includes(profile.role) ? (

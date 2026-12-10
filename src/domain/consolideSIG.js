@@ -2,7 +2,7 @@
 // sigAnnuelEntite / entiteDepuisBudget / consolideReseau du mono-fichier.
 // Somme des agences et des 4 structures, version soumise sinon active (budgetData).
 import { convertirCPOuvrables, arrondirCPEntiers } from './rafraichirConges.js';
-import { T, sig, manual, refs, STRUCTURES, LIB_STRUCTURES, libLigneSIG, amount } from './calculations.js';
+import { T, sig, manual, refs, STRUCTURES, LIB_STRUCTURES, libLigneSIG, amount, avecCacheMoteur } from './calculations.js';
 import { budgetData } from './budgetMapper.js';
 
 export function sigAnnuelEntite(a) {
@@ -14,6 +14,16 @@ export function sigAnnuelEntite(a) {
     });
   }
   return out;
+}
+
+// Entités déjà converties, par budget chargé : la consolidation et le tableau MS/CA lisent les mêmes objets,
+// ce qui permet de partager les calculs mémorisés (avecCacheMoteur). Ces entités ne sont jamais modifiées ensuite.
+const ENTITES = new WeakMap();
+function entite(nom, raw) {
+  if (!raw || typeof raw !== 'object') return entiteDepuisBudget(nom, raw);
+  let m = ENTITES.get(raw); if (!m) { m = {}; ENTITES.set(raw, m); }
+  if (!(nom in m)) m[nom] = entiteDepuisBudget(nom, raw);
+  return m[nom];
 }
 
 export function entiteDepuisBudget(nom, raw) {
@@ -36,18 +46,21 @@ const zero = () => { const o = {}; T.forEach((r) => { o[r.label] = 0; }); return
 // map : { agence: { statut, data } } ; ops : agences opérationnelles [{ nom }]
 // sansStructures : vue d'un DR, limitée aux agences de sa région
 export function consolideReseau(map, ops, sansStructures = false) {
+  return avecCacheMoteur(() => consolideReseauCalc(map, ops, sansStructures));
+}
+function consolideReseauCalc(map, ops, sansStructures) {
   const agences = zero(), structures = {}, erreurs = [];
   let nbAgences = 0;
   ops.forEach((ag) => {
     const b = map[ag.nom]; if (!b) return;
     try {
-      const a = entiteDepuisBudget(ag.nom, b.data); if (!a) return;
+      const a = entite(ag.nom, b.data); if (!a) return;
       const s = sigAnnuelEntite(a); T.forEach((r) => { agences[r.label] += s[r.label]; }); nbAgences++;
     } catch (e) { erreurs.push(ag.nom); }
   });
   (sansStructures ? [] : STRUCTURES).forEach((nom) => {
     const b = map[nom]; let s = zero();
-    if (b) { try { const a = entiteDepuisBudget(nom, b.data); if (a) s = sigAnnuelEntite(a); } catch (e) { erreurs.push(nom); } }
+    if (b) { try { const a = entite(nom, b.data); if (a) s = sigAnnuelEntite(a); } catch (e) { erreurs.push(nom); } }
     structures[nom] = { s, present: !!b, statut: b ? b.statut : null, lib: LIB_STRUCTURES[nom] };
   });
   const total = zero();
@@ -69,11 +82,14 @@ export function feuilleConsolide(c, region = false) {
 
 // Masse salariale / CA par agence et par mois (déc. 2026) : charges de personnel (quotes-parts comprises) ÷ CA du mois
 export function msCaParMois(map, ops) {
+  return avecCacheMoteur(() => msCaParMoisCalc(map, ops));
+}
+function msCaParMoisCalc(map, ops) {
   const lignes = [], totMS = Array(12).fill(0), totCA = Array(12).fill(0);
   ops.forEach(({ nom }) => {
     if (STRUCTURES.includes(nom)) return;
     const b = map[nom]; if (!b) return;
-    let a = null; try { a = entiteDepuisBudget(nom, b.data); } catch (e) { a = null; }
+    let a = null; try { a = entite(nom, b.data); } catch (e) { a = null; }
     if (!a || !a.cal) return;
     const ms = [], ca = [];
     for (let m = 0; m < 12; m++) { ms.push(amount(a, 'Charges de personnel', m)); ca.push(amount(a, "Chiffre d'affaires", m)); totMS[m] += ms[m]; totCA[m] += ca[m]; }

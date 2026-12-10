@@ -22,10 +22,10 @@ describe('Suivi des validations', () => {
     const d = soumis('2026-11-24T09:00:00Z');
     let v = appliquerDecision(d.validation, 'dr', 'valide', 'OK', 'DR').validation;
     v = appliquerDecision(v, 'cg', 'valide', 'OK', 'CG').validation;
-    const e = etatCircuit({ statut: 'soumis', data: { validation: v } }, '2026-12-10T10:00:00Z');
+    const e = etatCircuit({ statut: 'soumis', data: { validation: v } }, new Date(Date.now() + 10 * 86400000).toISOString()) // décisions datées d'aujourd'hui;
     expect(e.colonne).toBe('e2'); expect(e.manquants).toEqual(['df']); expect(e.valides).toEqual(['cg']); expect(e.alerte).toBe(true);
     const v2 = appliquerDecision(v, 'df', 'refuse', 'Revoir les HS', 'DF').validation;
-    const e2 = etatCircuit({ statut: 'brouillon', data: { validation: v2 } }, '2026-12-11T10:00:00Z');
+    const e2 = etatCircuit({ statut: 'brouillon', data: { validation: v2 } }, new Date(Date.now() + 11 * 86400000).toISOString());
     expect(e2.colonne).toBe('refuse'); expect(e2.nbRefus).toBe(1);
   });
   it('budgets antérieurs au journal : décisions reconstituées, soumission sans date, attente minimale', () => {

@@ -26,7 +26,7 @@ export default function LoginScreen() {
   return (
     <div className="soma-auth">
       <div className="soma-auth-brand">
-        <h1>SOMA</h1>
+        <h1 className="soma-auth-logo"><img src={import.meta.env.BASE_URL + 'soma-logo.png'} alt="SOMA" /></h1>
         <p className="sub">Construction des budgets · VYV Ambulance</p>
         <div className="soma-auth-tags">
           <span>Préparer le travail</span>
