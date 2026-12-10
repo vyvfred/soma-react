@@ -19,7 +19,7 @@ export function sigAnnuelEntite(a) {
 // Entités déjà converties, par budget chargé : la consolidation et le tableau MS/CA lisent les mêmes objets,
 // ce qui permet de partager les calculs mémorisés (avecCacheMoteur). Ces entités ne sont jamais modifiées ensuite.
 const ENTITES = new WeakMap();
-function entite(nom, raw) {
+export function entite(nom, raw) {
   if (!raw || typeof raw !== 'object') return entiteDepuisBudget(nom, raw);
   let m = ENTITES.get(raw); if (!m) { m = {}; ENTITES.set(raw, m); }
   if (!(nom in m)) m[nom] = entiteDepuisBudget(nom, raw);

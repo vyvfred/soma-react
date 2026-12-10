@@ -2,9 +2,9 @@
 // en valeur et en %. 2026 = atterrissage (réalisé des mois clos + estimation du contrôle de gestion, à défaut budget 2026).
 // EBE 2026 : réalisé des mois clos + budget 2026 des mois restants (pas d'estimation du CG pour l'EBE) : provisoire.
 // TXR 2026 : saisi par le contrôle de gestion (Données agences) ; TXR 2027 : TXR moyen appliqué au budget.
-import { ann, txrEffectif, monthCA, STRUCTURES } from './calculations.js';
+import { ann, txrEffectif, monthCA, STRUCTURES, avecCacheMoteur } from './calculations.js';
 import { atterrissage2026, valRep, serieRep, completerAtterrissageCA } from './reperes.js';
-import { entiteDepuisBudget } from './consolideSIG.js';
+import { entite } from './consolideSIG.js';
 import { statutLabel } from '../config/statut.js';
 
 const EBE = "EXCEDENT BRUT D'EXPLOITATION";
@@ -29,13 +29,17 @@ const ecart = (v26, v27) => (v26 === null || v26 === undefined || v27 === null |
 
 // map : budgets du réseau { nom: { statut, data } } ; reperes : { nom: ligne du tableau de bord } ; ops : [{ nom }]
 export function evolutionReseau(map, reperes, ops) {
-  const lignes = [];
+  return avecCacheMoteur(() => evolutionReseauCalc(map, reperes, ops));
+}
+function evolutionReseauCalc(map, reperes, ops) {
+  const lignes = [], clos = {};
   ops.forEach(({ nom }) => {
     if (STRUCTURES.includes(nom)) return;
     const b = map[nom];
-    let a = null; try { a = b && b.data ? entiteDepuisBudget(nom, b.data) : null; } catch (e) { a = null; }
+    let a = null; try { a = b && b.data ? entite(nom, b.data) : null; } catch (e) { a = null; }
     if (!a || !a.cal) { lignes.push({ nom, vide: true, statut: b ? statutLabel(b.statut) : 'non commencé' }); return; }
     const r = completerAtterrissageCA(reperes && reperes[nom], a.histCA);
+    if (r && r.reel) clos[r.moisClos || 0] = (clos[r.moisClos || 0] || 0) + 1;
     const v = {};
     let ca27 = 0; for (let m = 0; m < 12; m++) ca27 += monthCA(a, m);
     const ca26 = r && r.reel ? atterrissage2026(r, 'ca') : null, ms26 = r && r.reel ? atterrissage2026(r, 'perso') : null, e26 = ebe2026(r);
@@ -63,5 +67,32 @@ export function evolutionReseau(map, reperes, ops) {
       deltaMoyen: deltas.length ? deltas.reduce((s, x) => s + x, 0) / deltas.length : null,
       pctMoyen: pcts.length ? pcts.reduce((s, x) => s + x, 0) / pcts.length : null };
   });
-  return { lignes, reseau: res };
+  // Nombre de mois clos le plus fréquent dans les tableaux de bord (affiché dans la méthode de calcul)
+  const mc = Object.keys(clos).sort((x, y) => clos[y] - clos[x])[0];
+  return { lignes, reseau: res, moisClos: mc === undefined ? null : +mc };
 }
+
+// Méthode de calcul de chaque indicateur, affichée à la direction depuis l'en-tête de colonne (ⓘ).
+export const METHODES_EVOLUTION = {
+  ca: {
+    v26: "Atterrissage 2026 : CA réalisé des mois clos (tableau de bord du contrôle de gestion), puis, pour les mois restants, l'estimation du CG. Si le CG a saisi un « CA 2026 » dans Données agences, l'écart avec le réalisé est réparti sur les mois restants comme le budget 2026. À défaut, budget 2026 de ces mois.",
+    v27: "Somme des 12 mois du CA calculé par SOMA dans le budget de l'agence : activité prévue au calendrier × TXR, plus le CA funéraire s'il y en a.",
+    sens: "Une hausse est favorable (vert)."
+  },
+  ms: {
+    v26: "Atterrissage 2026 de la ligne « Charges de personnel » : réalisé des mois clos, puis estimation du CG pour les mois restants, à défaut budget 2026.",
+    v27: "Ligne « Charges de personnel » du compte de résultat 2027 de l'agence : masse salariale de l'équipe roulante (heures travaillées chargées, heures sup majorées, maintien sur arrêts, précarité CDD), improductifs, indemnités (repas, IDJF), plus les quote-parts MS siège et régulation mutualisée.",
+    sens: "Une hausse est défavorable (orange)."
+  },
+  txr: {
+    v26: "TXR 2026 saisi par le contrôle de gestion dans Données agences (à défaut, le TXR historique).",
+    v27: "TXR moyen du budget 2027 : CA de l'activité ÷ heures de besoin de l'année, tel que calculé par SOMA (à défaut, le TXR cible saisi).",
+    sens: "En €/h. Une hausse est favorable (vert). Ligne réseau : moyenne pondérée par le CA 2027 de chaque agence."
+  },
+  ebe: {
+    v26: "EBE réalisé des mois clos, plus le budget 2026 des mois restants (le CG ne saisit pas d'estimation d'EBE). Provisoire tant que l'année n'est pas close (*).",
+    v27: "Excédent brut d'exploitation du compte de résultat 2027 de l'agence (avant amortissements, résultat financier et exceptionnel).",
+    sens: "Une hausse est favorable (vert)."
+  }
+};
+export const METHODE_COMMUNE = "Écart = 2027 − 2026. % = écart ÷ 2026. Ligne Réseau : total des agences qui ont les deux années (moyenne pondérée pour le TXR). « Moyenne par agence » : moyenne simple des écarts de chaque agence, pour voir la tendance sans l'effet des plus grosses agences.";

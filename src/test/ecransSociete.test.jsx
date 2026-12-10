@@ -33,3 +33,16 @@ for (const [nom, C] of [['evolution', EvolutionScreen], ['auteurs', AuteursScree
   expect(errs).toEqual([]); expect(container.textContent.length).toBeGreaterThan(100);
   
 }, 20000);
+import { fireEvent, cleanup } from '@testing-library/react';
+it('évolution : le ⓘ ouvre la méthode de calcul', async () => {
+  cleanup();
+  localStorage.setItem('soma.societe', 'VYV');
+  const { container, findByTestId, findAllByTestId } = render(<EvolutionScreen />);
+  const boutons = await findAllByTestId('evol-info-ms', {}, { timeout: 5000 });
+  expect(boutons.length).toBe(2);
+  fireEvent.click(boutons[1]);
+  const p = await findByTestId('evol-methode');
+  expect(p.textContent).toMatch(/Charges de personnel/);
+  expect(p.textContent).toMatch(/Écart = 2027 − 2026/);
+  expect(container.textContent.length).toBeGreaterThan(100);
+}, 20000);
