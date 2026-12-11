@@ -12,6 +12,14 @@ const nbRoul = (d) => (d.employees || []).filter((e) => isRoulant(e.qual)).lengt
 const hsAn = (d) => { try { return hsTot(d).hs; } catch (e) { return 0; } };
 
 // autres : données (agences) des autres budgets du réseau
+// Repères d'une agence pour les médianes du réseau (croissance du CA, HS par salarié et par semaine)
+export function statAgence(a) {
+  if (!a || !a.cal || !a.cal.length) return null;
+  const aCA = annuel(a, "Chiffre d'affaires") || 0, aHist = +a.histCA || 0;
+  const r = nbRoul(a);
+  return { estStat: true, croissance: aHist > 0 && aCA > 0 ? ((aCA - aHist) / aHist) * 100 : null, hsSal: r > 0 ? hsAn(a) / r / 52 : null };
+}
+
 export function ficheDecisions(d, autres = []) {
   const ca = annuel(d, "Chiffre d'affaires") || 0;
   const histCA = +d.histCA || 0;
@@ -29,12 +37,12 @@ export function ficheDecisions(d, autres = []) {
   const croissance = histCA > 0 ? ((targetCA - histCA) / histCA) * 100 : null;
 
   const croissances = [], hsSals = [];
+  // autres : budgets des autres agences, ou leurs repères déjà calculés (statAgence) pour ne pas tout recalculer par fiche
   autres.forEach((a) => {
-    if (!a || !a.cal || !a.cal.length) return;
-    const aCA = annuel(a, "Chiffre d'affaires") || 0, aHist = +a.histCA || 0;
-    if (aHist > 0 && aCA > 0) croissances.push(((aCA - aHist) / aHist) * 100);
-    const r = nbRoul(a);
-    if (r > 0) hsSals.push(hsAn(a) / r / 52);
+    const st = a && a.estStat ? a : statAgence(a);
+    if (!st) return;
+    if (st.croissance !== null) croissances.push(st.croissance);
+    if (st.hsSal !== null) hsSals.push(st.hsSal);
   });
   return {
     ca, histCA, targetCA, net, tauxMS, nbRoulants, croissance,

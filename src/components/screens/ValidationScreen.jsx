@@ -6,7 +6,8 @@ import { agency } from '../../domain/calculations.js';
 import {
   ensureValidation, enAttenteDe, VALIDATOR_LABELS
 } from '../../domain/validationEngine.js';
-import { ficheDecisions, lignesFiche } from '../../domain/ficheDecisions.js';
+import { ficheDecisions, lignesFiche, statAgence } from '../../domain/ficheDecisions.js';
+import { avecCacheMoteur } from '../../domain/calculations.js';
 import { euro, pct } from '../../domain/format.js';
 import { useNav } from '../../context/NavContext.jsx';
 import { toast as toaster } from '../Toast.jsx';
@@ -63,7 +64,7 @@ function Commenter({ agence, role, parNom, onDone }) {
 
 function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consultatif, repere, signataire }) {
   const { agence, v, d } = item;
-  const f = ficheDecisions(d, autres);
+  const f = item.fiche || ficheDecisions(d, autres);
   const lignes = lignesFiche(f);
   const dernierRefus = (v.historique || []).filter((h) => h.type === 'refus').pop();
   const [comment, setComment] = useState('');
@@ -155,6 +156,7 @@ export default function ValidationScreen() {
   const parNom = profile.nom || profile.email || profile.role;
   // Repères 2026 du tableau de bord (information pour la décision)
   const [reperes, setReperes] = useState({});
+  const [ouvert, setOuvert] = useState(null);
   useEffect(() => { chargerReperes().then(setReperes); }, []);
 
   const load = useCallback(() => {
@@ -167,16 +169,26 @@ export default function ValidationScreen() {
         const aValider = [], traites = [];
         // Données normalisées (valeurs par défaut d'une agence) : un budget incomplet ne casse pas la fiche
         const norm = (b) => { const d = budgetData(b.data); try { return migrateAgency({ ...agency(b.agence), ...JSON.parse(JSON.stringify(d)), name: b.agence }); } catch (e) { return d; } };
-        const tous = budgets.map((b) => ({ agence: b.agence, d: norm(b) }));
-        budgets.forEach((b) => {
-          // Jamais soumis (pas de data.validation) : rien à valider. Avant, une validation
-          // neuve « en cours, étage 1 » le faisait apparaître « à valider » chez le DR.
-          if (!b.data || !b.data.validation) return;
-          const v = ensureValidation(b.data.validation);
-          const item = { agence: b.agence, v, d: norm(b), updated: b.updated_at, etat: etatCircuit(b) };
-          if (enAttenteDe(v, role, !!profile.signataire_codir)) aValider.push(item);
-          else if ((v.decisions[role] && v.decisions[role].decision) || (profile.signataire_codir && v.statut === 'valide')) traites.push(item);
+        // Calculé une seule fois (et mémorisé) : repères de chaque agence, puis fiche de chaque budget à afficher.
+        // Avant, chaque fiche recalculait les 26 autres agences : bloquant dès que la Direction voit tout le réseau.
+        avecCacheMoteur(() => {
+          const tous = budgets.map((b) => { const d = norm(b); let st = null; try { st = statAgence(d); } catch (e) { st = null; } return { agence: b.agence, d, st }; });
+          const parNom = {}; tous.forEach((x) => { parNom[x.agence] = x; });
+          budgets.forEach((b) => {
+            // Jamais soumis (pas de data.validation) : rien à valider
+            if (!b.data || !b.data.validation) return;
+            const v = ensureValidation(b.data.validation);
+            const d = parNom[b.agence].d;
+            const item = { agence: b.agence, v, d, updated: b.updated_at, etat: etatCircuit(b) };
+            const attend = enAttenteDe(v, role, !!profile.signataire_codir);
+            const traite = !attend && ((v.decisions[role] && v.decisions[role].decision) || (profile.signataire_codir && v.statut === 'valide'));
+            if (!attend && !traite) return;
+            const autresStats = tous.filter((x) => x.agence !== b.agence && x.st && societeDe(x.agence) === societeDe(b.agence)).map((x) => x.st);
+            try { item.fiche = ficheDecisions(d, autresStats); } catch (e) { item.fiche = null; }
+            (attend ? aValider : traites).push(item);
+          });
         });
+        const tous = [];
         aValider.sort((x, y) => y.etat.jours - x.etat.jours);
         setState({ loading: false, error: null, aValider, traites, noRegion, tous });
       })
@@ -214,11 +226,24 @@ export default function ValidationScreen() {
         💬 {state.aValider.length ? <><b>{state.aValider.length} budget{state.aValider.length > 1 ? 's' : ''}</b> attend{state.aValider.length > 1 ? 'ent' : ''} {profile.consultatif ? 'la décision du directeur financier (profil consultatif : lecture seule)' : 'votre décision'}.{state.aValider[0].etat.jours ? <> Le plus ancien, <b>{state.aValider[0].agence}</b>, attend depuis {state.aValider[0].etat.approx ? 'au moins ' : ''}{state.aValider[0].etat.jours} jour{state.aValider[0].etat.jours > 1 ? 's' : ''} ouvré{state.aValider[0].etat.jours > 1 ? 's' : ''}.</> : null}</> : 'Aucun budget n\'attend votre décision pour le moment. ' + (profile.role === 'dr' ? 'Les budgets de vos agences arrivent ici dès que le REX les soumet. Leur avancement est dans Consolidation région.' : 'Un budget arrive ici une fois validé à l\'étape précédente. L\'avancement est dans Consolidation.')}
       </div>
 
-      {state.aValider.map((it) => (
-        <BudgetCard signataire={!!profile.signataire_codir && !profile.consultatif} consultatif={!!profile.consultatif} repere={reperes[it.agence]} key={it.agence} item={it} role={profile.role} parNom={parNom} onDecided={onDecided}
-          autres={state.tous.filter((x) => x.agence !== it.agence && societeDe(x.agence) === societeDe(it.agence)).map((x) => x.d)}
-          onConsulter={(ag) => navigate('__consulter', ag)} />
-      ))}
+      {state.aValider.map((it) => {
+        const carte = <BudgetCard signataire={!!profile.signataire_codir && !profile.consultatif} consultatif={!!profile.consultatif} repere={reperes[it.agence]} key={it.agence} item={it} role={profile.role} parNom={parNom} onDecided={onDecided}
+          autres={[]} onConsulter={(ag) => navigate('__consulter', ag)} />;
+        // Plus de 3 budgets : liste compacte, une fiche ouverte à la fois (calculée seulement à l'ouverture)
+        if (state.aValider.length <= 3) return carte;
+        const nAvis = avisDuCycle(it.v).filter((e) => e.type === 'decision').length;
+        const ouverte = ouvert === it.agence;
+        return (
+          <div key={it.agence} style={{ marginBottom: 8 }}>
+            <button type="button" data-testid={'val-ligne-' + it.agence} onClick={() => setOuvert(ouverte ? null : it.agence)}
+              style={{ all: 'unset', boxSizing: 'border-box', width: '100%', display: 'flex', justifyContent: 'space-between', gap: 8, cursor: 'pointer', padding: '10px 12px', border: '1px solid var(--border)', background: ouverte ? 'var(--card2)' : 'var(--bg1, #fff)', fontSize: 14 }}>
+              <span><b>{ouverte ? '▾' : '▸'} {it.agence}</b> <span style={{ fontSize: 12, color: 'var(--ink65)' }}>· {nAvis ? nAvis + ' avis' : 'aucun avis'}{it.fiche ? ' · résultat net ' + euro(it.fiche.net) : ''}</span></span>
+              <span style={{ fontSize: 12, color: it.etat.alerte ? 'var(--orange, #c45300)' : 'var(--ink65)', whiteSpace: 'nowrap' }}>{it.etat.jours} j</span>
+            </button>
+            {ouverte ? carte : null}
+          </div>
+        );
+      })}
 
       {state.traites.length ? (
         <details style={{ border: '1px solid var(--border)', marginTop: 16 }} data-testid="val-traites">
