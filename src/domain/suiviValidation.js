@@ -39,6 +39,7 @@ export function journalBudget(row) {
     if (h.type === 'soumission' || h.type === 'resoumission') ev.push({ date: h.date, type: h.type, lib: h.type === 'soumission' ? 'Soumis' : 'Soumis à nouveau', par: h.par, version: h.version });
     else if (h.type === 'decision') ev.push({ date: h.date, type: 'decision', lib: 'Validé (' + (LIB_ROLE[h.role] || h.role) + ')', role: h.role, par: h.par, commentaire: h.commentaire, etage: h.etage });
     else if (h.type === 'refus') ev.push({ date: h.date, type: 'refus', lib: 'Refusé (' + (LIB_ROLE[h.role] || h.role) + ')', role: h.role, par: h.par, commentaire: h.commentaire, etage: h.etage });
+    else if (h.type === 'modif_cg') ev.push({ date: h.date, type: 'modif', lib: 'Modifié par ' + (h.role === 'df' ? 'la direction financière' : 'le contrôle de gestion') + (h.rubriques && h.rubriques.length ? ' (' + h.rubriques.join(', ') + ')' : ''), par: h.par, version: h.version });
     else if (h.type === 'etage_validé') ev.push({ date: h.date, type: 'etage', lib: h.etage >= 3 ? 'Budget validé définitivement' : 'Étape validée : ' + libEtage(h.etage), etage: h.etage });
   });
   // Décisions du cycle en cours absentes du journal (budgets antérieurs au journal) : reconstituées

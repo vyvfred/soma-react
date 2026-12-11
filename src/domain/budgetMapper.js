@@ -12,6 +12,7 @@ import { fusionnerVersion } from './fusion.js';
 
 import { agency, refs, buildPeriodesPaie, T, genCal, LIGNES_QUOTE_PART } from './calculations.js';
 import { pickRefCG, appliquerRefCG, reporterSaisieCG, premiereVersionRemplie } from './refCG.js';
+import { reporterToutesVersions, tracerModifPilotage } from './modifPilotage.js';
 
 const DEFAULT_META = () => ({
   activeVersion: 'v1',
@@ -93,19 +94,23 @@ export function agencyFromRow(row) {
 // Données à écrire : la version active est FUSIONNÉE avec celle relue en base (fusionnerVersion) —
 // seules les rubriques modifiées par cette session depuis « base » sont écrites. Idem pour meta.
 // Sans « base » (ancien appel), la version locale fait foi.
-export function buildBudgetData(existingData, activeVersion, meta, a, base = null, metaBase = null, saisieCG = false) {
+export function buildBudgetData(existingData, activeVersion, meta, a, base = null, metaBase = null, saisieCG = false, horsCircuit = null) {
   const versions = existingData && existingData.versions ? { ...existingData.versions } : {};
   const distant = existingData && existingData.versions ? existingData.versions[activeVersion] : null;
   const fv = fusionnerVersion(base, a, distant);
   versions[activeVersion] = fv.fusion;
   // Saisie du CG (références, charges) reportée dans les autres versions
   if (saisieCG) reporterSaisieCG(versions, activeVersion, base, a);
+  // Budget soumis modifié par le CG ou la DF : chaque changement va dans toutes les versions, et il est tracé
+  let rubriques = [];
+  if (horsCircuit && base) rubriques = reporterToutesVersions(versions, activeVersion, base, a);
   const fm = metaBase ? fusionnerVersion(metaBase, meta, existingData && existingData.meta) : { fusion: meta };
   const out = { versions, meta: fm.fusion };
   // Conserver l'état de validation (décisions, historique des refus) : sans cela,
   // la première correction du REX après un refus effaçait data.validation.
   if (existingData && existingData.validation) out.validation = existingData.validation;
-  Object.defineProperty(out, '_fusion', { value: { version: fv.fusion, distantes: fv.distantes, meta: fm.fusion }, enumerable: false });
+  if (rubriques.length) out.validation = tracerModifPilotage(out.validation, { ...horsCircuit, version: activeVersion, rubriques });
+  Object.defineProperty(out, '_fusion', { value: { version: fv.fusion, distantes: fv.distantes, meta: fm.fusion, validation: out.validation || null }, enumerable: false });
   return out;
 }
 

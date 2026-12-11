@@ -1,3 +1,4 @@
+import { derniereModifPilotage } from '../domain/modifPilotage.js';
 import { useState } from 'react';
 import { useBudget } from '../context/BudgetContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -100,7 +101,7 @@ function RepriseModal({ active, sources, onClose, onValider }) {
 export default function BudgetBar() {
   const { profile } = useAuth();
   const {
-    agency: a, agenceNom, statut, editable, budgetId, activeVersion, meta, versionsRemplies, validation,
+    agency: a, agenceNom, statut, editable, versionsModifiables, modifHorsCircuit, budgetId, activeVersion, meta, versionsRemplies, validation,
     saisieDR, lectureSeule, switchVersion, duplicateVersion, reprendreVersion, deleteVersion, setVersionDesc, chooseSubmittedVersion, compareVersions, submit
   } = useBudget();
   const [busy, setBusy] = useState(false);
@@ -140,7 +141,7 @@ export default function BudgetBar() {
 
   const autresRemplies = VERSIONS.filter((v) => v !== activeVersion && versionsRemplies[v]);
   const refus = profile.role === 'rex' && statut === 'brouillon' ? refusAAfficher(validation) : null;
-  const peutSoumettre = ['rex', 'cg', 'df'].includes(profile.role) && editable;
+  const peutSoumettre = ['rex', 'cg', 'df'].includes(profile.role) && versionsModifiables;
   const libelleSoumettre = statut === 'brouillon' ? 'Soumettre au DR' : 'Re-soumettre au DR';
 
   return (
@@ -170,10 +171,10 @@ export default function BudgetBar() {
               );
             })}
             <span style={{ flex: 1 }} />
-            {editable ? <button onClick={onDup} disabled={busy} style={btn}>⎘ Dupliquer la version active</button> : null}
+            {versionsModifiables ? <button onClick={onDup} disabled={busy} style={btn}>⎘ Dupliquer la version active</button> : null}
             <button onClick={onCompare} disabled={busy} style={btn}>⇄ Comparer les versions</button>
-            {editable && autresRemplies.length ? <button onClick={() => setReprise(true)} disabled={busy || !editable} style={btn} data-testid="reprise-ouvrir">↧ Reprendre d'une autre version</button> : null}
-            {editable && VERSIONS.filter((v) => versionsRemplies[v]).length > 1 && VERSIONS_SUPPRIMABLES.filter((v) => versionsRemplies[v]).map((v) => (
+            {versionsModifiables && autresRemplies.length ? <button onClick={() => setReprise(true)} disabled={busy || !editable} style={btn} data-testid="reprise-ouvrir">↧ Reprendre d'une autre version</button> : null}
+            {versionsModifiables && VERSIONS.filter((v) => versionsRemplies[v]).length > 1 && VERSIONS_SUPPRIMABLES.filter((v) => versionsRemplies[v]).map((v) => (
               <button key={v} onClick={() => onDelete(v)} disabled={busy || !editable || meta.submittedVersion === v}
                 title={meta.submittedVersion === v ? 'C\'est la version choisie pour la soumission. Choisissez-en une autre avant de la supprimer.' : 'Supprimer définitivement la ' + VERSION_LABELS[v]}
                 style={{ ...btn, color: 'var(--red, #b42318)', borderColor: 'var(--red, #b42318)' }} data-testid={'version-supprimer-' + v}>🗑 Supprimer la {VERSION_LABELS[v]}</button>
@@ -198,7 +199,7 @@ export default function BudgetBar() {
               ? <span style={{ color: 'var(--green)', fontWeight: 600 }}>★ Version choisie pour la soumission.</span>
               : <>
                   {meta.submittedVersion ? <span style={{ color: 'var(--ink65)' }}>La version {VERSION_LABELS[meta.submittedVersion]} est actuellement choisie pour la soumission. </span> : null}
-                  {editable ? <button className="ok" onClick={onChoose} disabled={busy} style={{ ...btn, fontSize: 11, padding: '5px 10px' }}>Choisir cette version pour la soumission</button> : null}
+                  {versionsModifiables ? <button className="ok" onClick={onChoose} disabled={busy} style={{ ...btn, fontSize: 11, padding: '5px 10px' }}>Choisir cette version pour la soumission</button> : null}
                 </>}
           </div>
         </div>
@@ -210,7 +211,21 @@ export default function BudgetBar() {
         <span style={{ flex: 1 }} />
         {peutSoumettre && budgetId ? <button className={statut === 'brouillon' ? 'ok' : 'warn'} onClick={onSubmit} disabled={busy} style={btn}>{libelleSoumettre}</button> : null}
         {!editable ? <span style={{ fontSize: 12, color: 'var(--blue2)' }}>{lectureSeule ? 'Consultation, lecture seule' : 'En validation, lecture seule'}</span> : null}
+        {modifHorsCircuit ? <span data-testid="modif-hors-circuit" style={{ fontSize: 12, color: 'var(--orange, #c45300)', fontWeight: 600 }}>✎ Budget soumis, modifiable par le {profile.role === 'df' ? 'directeur financier' : 'contrôle de gestion'} : il reste à son étape de validation, et chaque modification est reportée dans toutes ses versions.</span> : null}
       </div>
+
+      {(() => {
+        const mp = derniereModifPilotage(validation);
+        if (!mp) return null;
+        const d = new Date(mp.date);
+        const quand = isNaN(d) ? '' : ' le ' + d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        return (
+          <div data-testid="bandeau-modif-pilotage" style={{ marginTop: 8, padding: '8px 14px', fontSize: 12, border: '1px solid var(--orange, #c45300)', color: 'var(--orange, #c45300)' }}>
+            ✎ Modifié depuis la soumission par {mp.par || 'le contrôle de gestion'} ({mp.role === 'df' ? 'direction financière' : 'contrôle de gestion'}){quand}
+            {mp.rubriques && mp.rubriques.length ? ' : ' + mp.rubriques.join(', ') : ''}. Le budget est resté à son étape de validation ; les chiffres affichés tiennent compte de ces changements.
+          </div>
+        );
+      })()}
 
       {reprise ? <RepriseModal active={activeVersion} sources={autresRemplies} onClose={() => setReprise(false)} onValider={onReprise} /> : null}
       {cols ? <CompareModal cols={cols} nom={agenceNom} expl={vueExploitation(a, profile.role)} onClose={() => setCols(null)} /> : null}

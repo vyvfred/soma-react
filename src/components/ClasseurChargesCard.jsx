@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useAuth } from '../context/AuthContext.jsx';
 import { agencesOps } from '../config/agences.js';
 import { STRUCTURES } from '../domain/calculations.js';
 import { budgetData } from '../domain/budgetMapper.js';
@@ -11,6 +12,7 @@ import { statutLabel } from '../config/statut.js';
 const entites = () => agencesOps().map((x) => x.nom).concat(STRUCTURES);
 
 export default function ClasseurChargesCard({ agenceOuverte, onImporte }) {
+  const { profile } = useAuth();
   const input = useRef(null);
   const [etat, setEtat] = useState(null); // { erreurs, avert, aEcrire, lignes } | { message } | { lecture }
 
@@ -42,10 +44,10 @@ export default function ClasseurChargesCard({ agenceOuverte, onImporte }) {
 
   async function valider() {
     const enValidation = etat.aEcrire.filter((l) => !l.nouveau && l.statut !== 'brouillon');
-    if (enValidation.length && !window.confirm('Ces budgets sont déjà soumis ou en validation : ' + enValidation.map((l) => l.nom).join(', ') + '.\n\nLeurs charges seront quand même mises à jour. Continuer ?')) return;
+    if (enValidation.length && !window.confirm('Ces budgets sont déjà soumis ou en validation : ' + enValidation.map((l) => l.nom).join(', ') + '.\n\nLeurs charges seront mises à jour dans toutes leurs versions, sans les renvoyer en brouillon, et l\'import sera noté dans leur suivi de validation. Continuer ?')) return;
     const noms = etat.aEcrire.map((l) => l.nom);
     setEtat({ lecture: true, ecriture: true });
-    const { ok, ko } = await ecrireChargesImportees(noms, etat.lignes, appliquerChargesBudget);
+    const { ok, ko } = await ecrireChargesImportees(noms, etat.lignes, appliquerChargesBudget, (profile && profile.nom) || null);
     setEtat({ message: '✓ Charges enregistrées pour ' + ok.length + ' agence' + (ok.length > 1 ? 's' : '') + '.', ko });
     if (agenceOuverte && ok.includes(agenceOuverte) && onImporte) onImporte();
   }

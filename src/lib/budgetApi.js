@@ -4,6 +4,8 @@ import { agency } from '../domain/calculations.js';
 import { donneesSoumission } from '../domain/versions.js';
 import { AGENCES } from '../config/agences.js';
 import { fusionnerRefCG, appliquerRefCG, CG_KEYS_SANS_VERROU } from '../domain/refCG.js';
+import { tracerModifPilotage } from '../domain/modifPilotage.js';
+import { estModifiable } from '../domain/versions.js';
 import { fusionnerEquipe } from '../domain/imports.js';
 import { ensureValidation as ensureValidationEngine, appliquerDecision as appliquerDecisionEngine } from '../domain/validationEngine.js';
 
@@ -93,14 +95,14 @@ export async function reprendreRatioReseau(a) {
 // Enregistre la version active SANS écraser le travail des autres (fusion par rubrique, cf. fusion.js)
 // et SANS réécrire le statut : seules la soumission, les décisions et l'admin changent le statut.
 // Renvoie { id, version (fusionnée), meta, distantes (rubriques modifiées par d'autres) }.
-export async function saveAgencyBudget({ budgetId, activeVersion, meta, agency, base = null, metaBase = null, saisieCG = false }) {
+export async function saveAgencyBudget({ budgetId, activeVersion, meta, agency, base = null, metaBase = null, saisieCG = false, horsCircuit = null }) {
   let existingData = null;
   if (budgetId) {
     const { data: existing } = await sb.from('budgets').select('data').eq('id', budgetId).single();
     existingData = (existing && existing.data) || null;
   }
 
-  const fullData = buildBudgetData(existingData, activeVersion, meta, agency, base, metaBase, saisieCG);
+  const fullData = buildBudgetData(existingData, activeVersion, meta, agency, base, metaBase, saisieCG, budgetId ? horsCircuit : null);
   const info = fullData._fusion;
 
   if (budgetId) {
@@ -275,13 +277,18 @@ export async function loadBudgetsBruts() {
 
 // Écrit les charges importées : relecture de chaque budget juste avant l'écriture,
 // seules les lignes de charges changent ; création d'un brouillon si le budget n'existe pas.
-export async function ecrireChargesImportees(noms, lignes, appliquer) {
+export async function ecrireChargesImportees(noms, lignes, appliquer, par = null) {
   const ok = [], ko = [];
   for (const nom of noms) {
     try {
-      const { data: b, error } = await sb.from('budgets').select('id,data').eq('agence', nom).eq('annee', ANNEE).maybeSingle();
+      const { data: b, error } = await sb.from('budgets').select('id,data,statut').eq('agence', nom).eq('annee', ANNEE).maybeSingle();
       if (error) throw error;
-      if (b) await ecrire(sb.from('budgets').update({ data: appliquer(b.data, lignes[nom]).data, updated_at: new Date().toISOString() }).eq('id', b.id));
+      if (b) {
+        const d = appliquer(b.data, lignes[nom]).data;
+        // Budget soumis : statut inchangé, import tracé dans le journal de validation
+        if (b.statut && !estModifiable(b.statut)) d.validation = tracerModifPilotage(d.validation, { par: par || 'Contrôle de gestion', role: 'cg', version: d.meta && d.meta.submittedVersion, rubriques: ['rex'] });
+        await ecrire(sb.from('budgets').update({ data: d, updated_at: new Date().toISOString() }).eq('id', b.id));
+      }
       else await ecrire(sb.from('budgets').insert({ agence: nom, annee: ANNEE, data: appliquer({}, lignes[nom]).data, statut: 'brouillon' }));
       ok.push(nom);
     } catch (e) { ko.push(nom + ' (' + (e.message || e) + ')'); }

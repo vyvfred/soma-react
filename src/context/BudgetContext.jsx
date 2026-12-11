@@ -54,6 +54,9 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
   const { profile } = useAuth();
   const saisieCGRef = useRef(false);
   saisieCGRef.current = !!(profile && ['cg', 'df', 'admin'].includes(profile.role));
+  // CG et DF peuvent modifier un budget soumis sans le renvoyer en brouillon (déc. 2026)
+  const pilotage = !!(profile && ['cg', 'df', 'admin'].includes(profile.role) && !profile.consultatif);
+  const horsCircuitRef = useRef(null);
   // La version active enregistrée est celle du REX de l'agence : un DR, un CG ou la direction qui parcourt ou saisit une
   // autre version ne la change pas pour lui (sinon le REX rouvrait son budget sur la version consultée par un autre)
   const proprietaireRef = useRef(false);
@@ -82,7 +85,8 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
           agency: a,
           base: avant,
           metaBase: metaBaseRef.current,
-          saisieCG: saisieCGRef.current
+          saisieCG: saisieCGRef.current,
+          horsCircuit: horsCircuitRef.current
         });
         const id = res.id;
         baseRef.current = JSON.parse(JSON.stringify(res.version));
@@ -101,6 +105,7 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
           setAgency((prev) => { const n = patch(prev); if (pendingRef.current) pendingRef.current = patch(pendingRef.current); return n; });
           toast('Un collègue vient de modifier ce budget : ses changements sont affichés', 'info');
         }
+        if (res.validation && horsCircuitRef.current) setValidation(res.validation);
         budgetIdRef.current = id;
         setBudgetId(id);
         pendingRef.current = null;
@@ -209,7 +214,11 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
   }, [agenceNom, jetonChargement, persist, lectureSeule]);
 
   // Un budget n'est modifiable qu'en brouillon, refusé ou complément demandé
-  const editable = !lectureSeule && estModifiable(statut);
+  // Modifiable : brouillon, refusé ou complément demandé ; et toujours pour le CG et la DF (sans changer le statut)
+  const versionsModifiables = !lectureSeule && estModifiable(statut);
+  const modifHorsCircuit = !lectureSeule && !estModifiable(statut) && pilotage && !!statut;
+  const editable = versionsModifiables || modifHorsCircuit;
+  horsCircuitRef.current = modifHorsCircuit ? { par: (profile && profile.nom) || null, role: profile && profile.role } : null;
 
   const update = useCallback((mutator) => {
     if (!editable) return;
@@ -317,7 +326,7 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
 
   // Duplique la version active vers la première version libre et bascule dessus
   const duplicateVersion = useCallback(async () => {
-    if (!editable) return { ok: false, message: 'Budget en validation : les versions ne peuvent plus être modifiées' };
+    if (!versionsModifiables) return { ok: false, message: 'Budget en validation : les versions ne peuvent plus être modifiées' };
     await flush();
     if (!budgetIdRef.current) return { ok: false, message: 'Le budget n\'est pas encore enregistré.' };
     const { data } = await loadBudgetData(budgetIdRef.current);
@@ -337,12 +346,12 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
     majMeta(m);
     setVersionsRemplies((p) => ({ ...p, [cible]: true }));
     return { ok: true, cible, message: 'Version ' + VERSION_LABELS[cible] + ' créée à partir de ' + VERSION_LABELS[source] };
-  }, [flush, majMeta, editable]);
+  }, [flush, majMeta, versionsModifiables]);
 
   // Reprend dans la version active des blocs (équipe, objectif, présence, charges) d'une autre version.
   // Passe par update() : annulable (↶) et enregistré automatiquement.
   const reprendreVersion = useCallback(async (source, ids, confirmer) => {
-    if (!editable) return { ok: false, message: 'Budget en validation : les versions ne peuvent plus être modifiées' };
+    if (!versionsModifiables) return { ok: false, message: 'Budget en validation : les versions ne peuvent plus être modifiées' };
     if (!ids || !ids.length) return { ok: false, message: 'Choisissez au moins un bloc à reprendre.' };
     if (source === versionRef.current) return { ok: false, message: 'Choisissez une autre version que la version active.' };
     await flush();
@@ -361,7 +370,7 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
       return r;
     });
     return { ok: true, message: 'Données de la ' + VERSION_LABELS[source] + ' reprises dans la ' + VERSION_LABELS[versionRef.current] + ' (↶ pour annuler)' };
-  }, [agenceNom, editable, flush, update]);
+  }, [agenceNom, versionsModifiables, flush, update]);
 
   // Supprime une version (V2 ou V3, non choisie pour la soumission). Si c'était la version active, retour sur la V1.
   const deleteVersion = useCallback(async (v) => {
@@ -369,7 +378,7 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
     if (!budgetIdRef.current) return { ok: false, message: 'Le budget n\'est pas encore enregistré.' };
     const { data } = await loadBudgetData(budgetIdRef.current);
     const courant = { ...data, meta: { ...(data.meta || {}), ...(metaRef.current || {}) } };
-    const motif = motifRefusSuppression(courant, v, editable);
+    const motif = motifRefusSuppression(courant, v, versionsModifiables);
     if (motif) return { ok: false, message: motif };
     const out = donneesSansVersion(courant, v);
     if (versionRef.current !== v) out.meta.activeVersion = versionRef.current;
@@ -386,7 +395,7 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
     majMeta(out.meta);
     metaBaseRef.current = JSON.parse(JSON.stringify(out.meta));
     return { ok: true, message: 'Version ' + VERSION_LABELS[v] + ' supprimée' };
-  }, [agenceNom, editable, flush, majMeta, viderHisto]);
+  }, [agenceNom, versionsModifiables, flush, majMeta, viderHisto]);
 
   // Description de la version active (enregistrée avec la prochaine sauvegarde)
   const setVersionDesc = useCallback((texte) => {
@@ -403,10 +412,10 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
 
   // Choisit la version active comme version de soumission
   const chooseSubmittedVersion = useCallback(async () => {
-    if (!editable) return;
+    if (!versionsModifiables) return;
     majMeta({ ...(metaRef.current || DEFAULT_META()), submittedVersion: versionRef.current });
     await saveNow();
-  }, [majMeta, saveNow, editable]);
+  }, [majMeta, saveNow, versionsModifiables]);
 
   // Comparatif des versions remplies (la version active est prise en mémoire)
   const compareVersions = useCallback(async () => {
@@ -429,7 +438,7 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
   }, [saveNow, majMeta]);
 
   const value = {
-    agency, statut, loading, error, saveStatus, update, editable, agenceNom, applyExternal, saisieDR, lectureSeule, annuler, retablir, histInfo,
+    agency, statut, loading, error, saveStatus, update, editable, versionsModifiables, modifHorsCircuit, agenceNom, applyExternal, saisieDR, lectureSeule, annuler, retablir, histInfo,
     budgetId, activeVersion, meta, versionsRemplies, validation,
     switchVersion, duplicateVersion, reprendreVersion, deleteVersion, setVersionDesc, chooseSubmittedVersion, compareVersions, submit, saveNow, flush, recharger
   };
