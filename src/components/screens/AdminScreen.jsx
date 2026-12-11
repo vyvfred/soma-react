@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import StatutConsultable from '../StatutConsultable.jsx';
 import {
-  loadAdminData, createAccount, updateUserRole, updateUserAgence, updateUserAgencesSupp,
+  loadAdminData, createAccount, updateUserRole, updateSignataireCodir, updateUserAgence, updateUserAgencesSupp,
   forceStatut, resetPassword, deleteProfile
 } from '../../lib/adminApi.js';
 import { AGENCES, agencesOps } from '../../config/agences.js';
@@ -118,6 +118,13 @@ export default function AdminScreen() {
                   <select value={u.role} onChange={(e) => act(() => updateUserRole(u.id, e.target.value), 'Rôle mis à jour.')}>
                     {ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                   </select>
+                  {['df', 'dg', 'pdg'].includes(u.role) ? (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, marginTop: 3, whiteSpace: 'nowrap' }} title="Valide définitivement les budgets, en son nom ou au nom du CODIR">
+                      <input type="checkbox" data-testid={'signataire-' + u.id} checked={!!u.signataire_codir} disabled={lectureConsult} style={{ width: 'auto', margin: 0 }}
+                        onChange={(e) => act(() => updateSignataireCodir(u.id, e.target.checked), e.target.checked ? 'Signataire CODIR ajouté.' : 'Signataire CODIR retiré.')} />
+                      Signataire CODIR
+                    </label>
+                  ) : null}
                 </td>
                 <td style={{ padding: '4px 8px' }}>
                   <select value={u.agence || ''} onChange={(e) => act(() => updateUserAgence(u.id, e.target.value), 'Agence mise à jour.')}>

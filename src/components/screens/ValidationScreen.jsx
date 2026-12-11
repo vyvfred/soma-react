@@ -1,10 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { loadBudgetsForValidation, submitDecision } from '../../lib/budgetApi.js';
+import { loadBudgetsForValidation, submitDecision, submitCommentaire } from '../../lib/budgetApi.js';
 import { budgetData, migrateAgency } from '../../domain/budgetMapper.js';
 import { agency } from '../../domain/calculations.js';
 import {
-  ensureValidation, enAttenteDe, VALIDATION_STAGES, VALIDATOR_LABELS
+  ensureValidation, enAttenteDe, VALIDATOR_LABELS
 } from '../../domain/validationEngine.js';
 import { ficheDecisions, lignesFiche } from '../../domain/ficheDecisions.js';
 import { euro, pct } from '../../domain/format.js';
@@ -15,22 +15,73 @@ import { chargerReperes } from '../../lib/reperesApi.js';
 import { etatCircuit } from '../../domain/suiviValidation.js';
 import { societeDe } from '../../config/agences.js';
 
-function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consultatif, repere }) {
+const dateCourte = (d) => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('fr-FR') + ' ' + x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+
+// Avis, validations et commentaires depuis la dernière soumission (cycle en cours)
+export function avisDuCycle(v) {
+  const h = (v && v.historique) || [];
+  let debut = 0;
+  h.forEach((e, i) => { if (e.type === 'soumission' || e.type === 'resoumission') debut = i + 1; });
+  return h.slice(debut).filter((e) => e.type === 'decision' || e.type === 'commentaire');
+}
+
+function ListeAvis({ v }) {
+  const l = avisDuCycle(v);
+  if (!l.length) return null;
+  return (
+    <div data-testid="val-avis" style={{ margin: '10px 0', padding: '8px 10px', borderLeft: '3px solid var(--blue2, #3d6fd6)', background: 'var(--card2)', fontSize: 12 }}>
+      <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--blue2, #3d6fd6)', marginBottom: 4 }}>Avis et commentaires depuis la soumission</div>
+      {l.map((e, i) => (
+        <div key={i} style={{ padding: '3px 0' }}>
+          <b>{e.par || VALIDATOR_LABELS[e.role] || e.role}</b> <span style={{ color: 'var(--ink65)' }}>({VALIDATOR_LABELS[e.role] || e.role}, {dateCourte(e.date)})</span>{' : '}
+          {e.type === 'commentaire' ? <span>💬 {e.commentaire}</span> : <>
+            <span style={{ color: 'var(--green)', fontWeight: 600 }}>{e.codir ? '✓ Validé au nom du CODIR' : e.definitive ? '✓ Validé définitivement' : '✓ Avis favorable'}</span>
+            {e.commentaireCodir ? <div style={{ marginLeft: 10 }}>Commentaire du CODIR : « {e.commentaireCodir} »</div> : null}
+            {e.commentaire ? <div style={{ marginLeft: 10 }}>{e.codir ? 'Commentaire de ' + (e.par || 'l\'auteur') + ' : ' : ''}« {e.commentaire} »</div> : null}
+          </>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Commentaire sans décision (membres du CODIR et autres valideurs)
+function Commenter({ agence, role, parNom, onDone }) {
+  const [t, setT] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [ouvert, setOuvert] = useState(false);
+  if (!ouvert) return <button type="button" data-testid="val-commenter" onClick={() => setOuvert(true)} style={{ width: 'auto', margin: '6px 0 0', padding: '4px 10px', fontSize: 12 }}>💬 Commenter sans décider</button>;
+  return (
+    <div style={{ marginTop: 8 }}>
+      <textarea className="valCardComment" rows={2} placeholder="Votre commentaire (visible par les autres membres du CODIR, le DR et le CG)…" value={t} disabled={busy} onChange={(e) => setT(e.target.value)} data-testid="val-commentaire-libre" />
+      <button type="button" disabled={busy || !t.trim()} data-testid="val-commentaire-envoyer" style={{ width: 'auto', margin: '4px 6px 0 0', padding: '4px 10px', fontSize: 12 }}
+        onClick={async () => { setBusy(true); try { const r = await submitCommentaire({ agence, role, texte: t, parNom }); onDone(r.message, r.ok ? 'success' : 'warn'); } catch (e) { onDone(e.message || 'Échec', 'error'); setBusy(false); } }}>Enregistrer le commentaire</button>
+      <button type="button" onClick={() => { setOuvert(false); setT(''); }} style={{ width: 'auto', margin: '4px 0 0', padding: '4px 10px', fontSize: 12 }}>Annuler</button>
+    </div>
+  );
+}
+
+function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consultatif, repere, signataire }) {
   const { agence, v, d } = item;
   const f = ficheDecisions(d, autres);
   const lignes = lignesFiche(f);
   const dernierRefus = (v.historique || []).filter((h) => h.type === 'refus').pop();
   const [comment, setComment] = useState('');
+  const [commentCodir, setCommentCodir] = useState('');
+  const [auNomCodir, setAuNomCodir] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const icone = { warn: '⚠', choix: '◆', ok: '✓', neutre: '·' };
 
+  const codir = signataire && auNomCodir;
+  const pret = codir ? !!(comment.trim() || commentCodir.trim()) : !!comment.trim();
   async function decide(decision) {
-    if (!comment.trim()) { setMsg('Un commentaire est obligatoire.'); return; }
-    if (decision === 'refuse' && !window.confirm('Refuser ce budget ?\n\nIl repart chez le REX et les validations déjà données sont effacées.')) return;
+    if (decision === 'refuse' ? !comment.trim() : !pret) { setMsg(codir && decision !== 'refuse' ? 'Saisissez le commentaire du CODIR, le vôtre, ou les deux.' : 'Un commentaire est obligatoire.'); return; }
+    if (decision === 'refuse' && !window.confirm('Refuser ce budget ?\n\nIl repart chez le REX et les avis déjà donnés sont effacés.')) return;
+    if (decision === 'valide' && signataire && !window.confirm((codir ? 'Valider ce budget au nom du CODIR ?' : 'Valider ce budget en votre nom ?') + '\n\nLa validation est définitive : le budget sort du circuit.')) return;
     setBusy(true); setMsg(null);
     try {
-      const res = await submitDecision({ agence, role, decision, commentaire: comment, parNom });
+      const res = await submitDecision({ agence, role, decision, commentaire: comment, parNom, signataire: !!signataire && decision === 'valide', codir: codir && decision === 'valide', commentaireCodir: commentCodir });
       if (!res.ok) { setMsg(res.message); setBusy(false); return; }
       onDecided(res.message, res.refus ? 'info' : 'success');
     } catch (err) { setMsg(err.message || 'Échec de l\'enregistrement.'); setBusy(false); }
@@ -69,16 +120,29 @@ function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consul
       {dernierRefus ? (
         <div className="valCardRefus">⚠ Déjà refusé le {new Date(dernierRefus.date).toLocaleDateString('fr-FR')} par {VALIDATOR_LABELS[dernierRefus.role] || dernierRefus.role} : « {dernierRefus.commentaire} »</div>
       ) : null}
+      <ListeAvis v={v} />
       {consultatif ? (
         <div data-testid="val-consultatif" className="valCardMeta" style={{ marginTop: 10 }}>Profil consultatif : vous voyez la fiche et les écrans, la décision revient au directeur financier.</div>
       ) : <>
-      <label className="valCardCommentLabel">Commentaire (obligatoire)</label>
-      <textarea className="valCardComment" rows={2} placeholder="Justifiez votre décision…" value={comment} disabled={busy} onChange={(e) => setComment(e.target.value)} />
+      {signataire ? (
+        <div data-testid="val-mode" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '10px 0 6px', fontSize: 12 }}>
+          <button type="button" data-testid="val-mode-perso" onClick={() => setAuNomCodir(false)} style={{ width: 'auto', margin: 0, padding: '4px 10px', fontSize: 12, fontWeight: !auNomCodir ? 700 : 400, opacity: !auNomCodir ? 1 : 0.7 }}>En mon nom</button>
+          <button type="button" data-testid="val-mode-codir" onClick={() => setAuNomCodir(true)} style={{ width: 'auto', margin: 0, padding: '4px 10px', fontSize: 12, fontWeight: auNomCodir ? 700 : 400, opacity: auNomCodir ? 1 : 0.7 }}>Au nom du CODIR</button>
+        </div>
+      ) : null}
+      {codir ? <>
+        <label className="valCardCommentLabel">Commentaire commun du CODIR</label>
+        <textarea className="valCardComment" data-testid="val-comment-codir" rows={2} placeholder="Position et remarques du CODIR…" value={commentCodir} disabled={busy} onChange={(e) => setCommentCodir(e.target.value)} />
+        <label className="valCardCommentLabel">Votre commentaire personnel (facultatif si le commentaire du CODIR est rempli)</label>
+      </> : <label className="valCardCommentLabel">Commentaire (obligatoire)</label>}
+      <textarea className="valCardComment" rows={2} placeholder={signataire ? 'Votre commentaire…' : 'Votre avis, justifié…'} value={comment} disabled={busy} onChange={(e) => setComment(e.target.value)} />
       {msg ? <div style={{ fontSize: 12, color: 'var(--orange, #c45300)', margin: '6px 0' }}>{msg}</div> : null}
       <div className="valCardActions" data-visite="val-decision">
-        <button className="valBtnValider" data-testid="val-ok" disabled={busy || !comment.trim()} onClick={() => decide('valide')}>✓ Valider</button>
-        <button className="valBtnRefuser" data-testid="val-no" disabled={busy || !comment.trim()} onClick={() => decide('refuse')}>✗ Refuser</button>
+        <button className="valBtnValider" data-testid="val-ok" disabled={busy || !pret} onClick={() => decide('valide')}>{codir ? '✓ Valider au nom du CODIR' : signataire ? '✓ Valider définitivement' : '✓ Avis favorable'}</button>
+        <button className="valBtnRefuser" data-testid="val-no" disabled={busy || !comment.trim()} title={!comment.trim() ? 'Un commentaire est nécessaire pour refuser' : undefined} onClick={() => decide('refuse')}>✗ Refuser</button>
       </div>
+      {!signataire ? <div className="valCardMeta" style={{ marginTop: 6 }}>Votre avis est enregistré sans bloquer le circuit ; la validation définitive revient à Bruno Sauvage ou Michael Bouigeon (en leur nom ou au nom du CODIR).</div> : null}
+      <Commenter agence={agence} role={role} parNom={parNom} onDone={onDecided} />
       </>}
     </div>
   );
@@ -110,8 +174,8 @@ export default function ValidationScreen() {
           if (!b.data || !b.data.validation) return;
           const v = ensureValidation(b.data.validation);
           const item = { agence: b.agence, v, d: norm(b), updated: b.updated_at, etat: etatCircuit(b) };
-          if (enAttenteDe(v, role)) aValider.push(item);
-          else if (v.decisions[role] && v.decisions[role].decision) traites.push(item);
+          if (enAttenteDe(v, role, !!profile.signataire_codir)) aValider.push(item);
+          else if ((v.decisions[role] && v.decisions[role].decision) || (profile.signataire_codir && v.statut === 'valide')) traites.push(item);
         });
         aValider.sort((x, y) => y.etat.jours - x.etat.jours);
         setState({ loading: false, error: null, aValider, traites, noRegion, tous });
@@ -126,19 +190,20 @@ export default function ValidationScreen() {
   }, [load]);
 
   const onDecided = useCallback((message, type) => { toaster(message, type || 'success'); load(); }, [load]);
-  const nbValides = state.traites.filter((it) => it.v.decisions[profile.role].decision === 'valide').length;
+  const nbValides = state.traites.filter((it) => (it.v.decisions[profile.role] && it.v.decisions[profile.role].decision === 'valide') || (profile.signataire_codir && it.v.statut === 'valide')).length;
   const nbRefuses = state.traites.length - nbValides;
 
   if (state.loading) return <div className="card"><h2>Budgets à valider</h2><p className="hint">Chargement…</p></div>;
   if (state.error) return <div className="card"><h2>Budgets à valider</h2><p className="hint">Erreur : {state.error}</p></div>;
   if (state.noRegion) return <div className="card"><h2>Budgets à valider</h2><p className="hint">Aucune agence affectée à votre région. Contactez le contrôleur de gestion.</p></div>;
 
-  const monEtage = VALIDATION_STAGES.find((x) => x.validateurs.includes(profile.role));
   return (
     <div className="card">
       <h2 style={{ marginBottom: 4 }}>Validation des budgets</h2>
-      <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--ink65)' }}>
-        Vous validez à l'étape : {monEtage ? monEtage.label : '—'}{VALIDATOR_LABELS[profile.role] && (!monEtage || VALIDATOR_LABELS[profile.role] !== monEtage.label) ? ' (' + VALIDATOR_LABELS[profile.role] + ')' : ''}
+      <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--ink65)' }} data-testid="val-intro">
+        {profile.signataire_codir
+          ? 'Vous validez définitivement les budgets, en votre nom ou au nom du CODIR. Les avis du DR, du contrôle de gestion et des autres directeurs s\'affichent sur chaque fiche ; ils ne bloquent pas votre décision.'
+          : 'Vous donnez votre avis (' + (VALIDATOR_LABELS[profile.role] || profile.role) + ') dès que le budget est soumis, sans attendre les autres. La validation définitive revient à Bruno Sauvage ou Michael Bouigeon.'}
       </p>
       <div className="kpis" style={{ marginBottom: 16 }} data-testid="val-kpis" data-visite="val-kpis">
         {[['À valider', state.aValider.length, state.aValider.length ? 'en attente de vous' : '✓ rien'], ['Validés par vous', nbValides, ''], ['Refusés par vous', nbRefuses, '']].map(([l, v, n]) => (
@@ -150,7 +215,7 @@ export default function ValidationScreen() {
       </div>
 
       {state.aValider.map((it) => (
-        <BudgetCard consultatif={!!profile.consultatif} repere={reperes[it.agence]} key={it.agence} item={it} role={profile.role} parNom={parNom} onDecided={onDecided}
+        <BudgetCard signataire={!!profile.signataire_codir && !profile.consultatif} consultatif={!!profile.consultatif} repere={reperes[it.agence]} key={it.agence} item={it} role={profile.role} parNom={parNom} onDecided={onDecided}
           autres={state.tous.filter((x) => x.agence !== it.agence && societeDe(x.agence) === societeDe(it.agence)).map((x) => x.d)}
           onConsulter={(ag) => navigate('__consulter', ag)} />
       ))}
@@ -160,11 +225,14 @@ export default function ValidationScreen() {
           <summary style={{ cursor: 'pointer', padding: '10px 14px', fontWeight: 600, fontSize: 14 }}>Budgets déjà traités</summary>
           <div style={{ padding: '0 14px 10px' }}>
             {state.traites.map((it) => {
-              const dec = it.v.decisions[profile.role];
+              const dec = it.v.decisions[profile.role] || {};
+              const final = it.v.statut === 'valide';
               return (
                 <div key={it.agence} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                  <b>{it.agence}</b> · {dec.decision === 'valide' ? <span style={{ color: 'var(--green)' }}>✓ validé</span> : <span style={{ color: 'var(--orange)' }}>✗ refusé</span>}
-                  <span style={{ color: 'var(--ink65)' }}> · {dec.commentaire || ''}</span>
+                  <b>{it.agence}</b> · {final ? <span style={{ color: 'var(--green)' }}>✓ validé définitivement</span> : dec.decision === 'valide' ? <span style={{ color: 'var(--green)' }}>✓ votre avis favorable, en attente de la validation définitive</span> : <span style={{ color: 'var(--orange)' }}>✗ refusé</span>}
+                  {dec.commentaire ? <span style={{ color: 'var(--ink65)' }}> · {dec.commentaire}</span> : null}
+                  <ListeAvis v={it.v} />
+                  {!profile.consultatif && it.v.statut === 'en_cours' ? <Commenter agence={it.agence} role={profile.role} parNom={parNom} onDone={onDecided} /> : null}
                 </div>
               );
             })}

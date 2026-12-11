@@ -7,7 +7,7 @@ import { fusionnerRefCG, appliquerRefCG, CG_KEYS_SANS_VERROU } from '../domain/r
 import { tracerModifPilotage } from '../domain/modifPilotage.js';
 import { estModifiable } from '../domain/versions.js';
 import { fusionnerEquipe } from '../domain/imports.js';
-import { ensureValidation as ensureValidationEngine, appliquerDecision as appliquerDecisionEngine } from '../domain/validationEngine.js';
+import { ensureValidation as ensureValidationEngine, appliquerDecision as appliquerDecisionEngine, ajouterCommentaire as ajouterCommentaireEngine } from '../domain/validationEngine.js';
 
 // Couche d'accès aux données budget.
 // Lecture : reproduit la requête de loadBudgetFromSupabase().
@@ -165,14 +165,14 @@ export async function loadBudgetsForValidation(profile) {
 //   - écrit data.validation + le nouveau statut.
 // Renvoie le résultat du moteur ({ ok, message, refus?, definitif?, ... }).
 // N'effectue AUCUNE écriture si le moteur refuse la décision (res.ok === false).
-export async function submitDecision({ agence, role, decision, commentaire, parNom }) {
+export async function submitDecision({ agence, role, decision, commentaire, parNom, signataire = false, codir = false, commentaireCodir = '' }) {
   const { data: rec, error: readErr } = await sb
     .from('budgets').select('id,data').eq('agence', agence).eq('annee', ANNEE).single();
   if (readErr || !rec) throw new Error('Budget introuvable.');
 
   const data = rec.data || {};
   const v = ensureValidationEngine(data.validation);
-  const res = appliquerDecisionEngine(v, role, decision, commentaire, parNom);
+  const res = appliquerDecisionEngine(v, role, decision, commentaire, parNom, { signataire, codir, commentaireCodir });
   if (!res.ok) return res; // décision invalide : rien n'est écrit
 
   data.validation = res.validation;
@@ -180,6 +180,19 @@ export async function submitDecision({ agence, role, decision, commentaire, parN
   const nouveauStatut = res.refus ? 'brouillon' : (res.definitif ? 'valide_pdg' : 'soumis');
 
   const { error } = await ecrire(sb.from('budgets').update({ data, statut: nouveauStatut }).eq('id', rec.id));
+  if (error) throw error;
+  return res;
+}
+
+// Commentaire d'un membre du CODIR sans décision (budget relu juste avant, statut inchangé)
+export async function submitCommentaire({ agence, role, texte, parNom }) {
+  const { data: rec, error: readErr } = await sb.from('budgets').select('id,data').eq('agence', agence).eq('annee', ANNEE).single();
+  if (readErr || !rec) throw new Error('Budget introuvable.');
+  const data = rec.data || {};
+  const res = ajouterCommentaireEngine(ensureValidationEngine(data.validation), role, texte, parNom);
+  if (!res.ok) return res;
+  data.validation = res.validation;
+  const { error } = await ecrire(sb.from('budgets').update({ data }).eq('id', rec.id));
   if (error) throw error;
   return res;
 }

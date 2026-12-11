@@ -79,6 +79,12 @@ export async function updateUserRole(userId, role) {
   const { error } = await ecrire(sb.from('profiles').update({ role }).eq('id', userId));
   if (error) throw error;
 }
+// Signataire du CODIR : valide définitivement les budgets, en son nom ou au nom du CODIR
+export async function updateSignataireCodir(userId, oui) {
+  const { error } = await ecrire(sb.from('profiles').update({ signataire_codir: !!oui }).eq('id', userId));
+  if (error) throw error;
+}
+
 export async function updateUserAgence(userId, agence) {
   const { error } = await ecrire(sb.from('profiles').update({ agence: agence || null }).eq('id', userId));
   if (error) throw error;

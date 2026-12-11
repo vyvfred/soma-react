@@ -24,7 +24,7 @@ export async function soumettreAvecConfirmations({ a, agenceNom, activeVersion, 
   // Agence sans DR affecté : le budget resterait sans valideur
   const dr = await drDeLAgence(agenceNom);
   if (!dr && !window.confirm('Aucun DR n\'est encore affecté à votre agence.\n\nLe budget sera transmis, mais il ne pourra être validé qu\'une fois le DR affecté par le contrôleur de gestion.\n\nSoumettre quand même ?')) return;
-  if (!window.confirm('Soumettre la version ' + VERSION_LABELS[activeVersion] + ' au DR ?\n\nElle devient le budget officiel et ne sera plus modifiable pendant la validation.')) return;
+  if (!window.confirm('Soumettre la version ' + VERSION_LABELS[activeVersion] + ' à validation ?\n\nElle devient le budget officiel et ne sera plus modifiable pendant la validation (DR, contrôle de gestion et CODIR).')) return;
   const r = await submit(parNom);
   toast(r.message, r.ok ? 'success' : 'warn');
 }

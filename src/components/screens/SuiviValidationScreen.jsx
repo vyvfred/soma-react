@@ -9,7 +9,7 @@ import { suiviValidations, COLONNES, LIB_ROLE, SEUIL_ATTENTE_JOURS, SEUIL_REFUS_
 const fDate = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ' + new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'date inconnue');
 const jrs = (n) => n + ' j';
 const COUL_COL = { brouillon: 'var(--ink65)', refuse: 'var(--orange, #c45300)', e1: 'var(--blue2, #3d6fd6)', e2: 'var(--violet2, #5b4bd6)', e3: 'var(--amber, #b7791f)', valide: 'var(--green, #2e7d6f)' };
-const COUL_EV = { soumission: 'var(--blue2, #3d6fd6)', resoumission: 'var(--blue2, #3d6fd6)', decision: 'var(--green, #2e7d6f)', etage: 'var(--green, #2e7d6f)', refus: 'var(--orange, #c45300)' };
+const COUL_EV = { soumission: 'var(--blue2, #3d6fd6)', resoumission: 'var(--blue2, #3d6fd6)', decision: 'var(--green, #2e7d6f)', etage: 'var(--green, #2e7d6f)', refus: 'var(--orange, #c45300)', commentaire: 'var(--violet2, #5b4bd6)', modif: 'var(--orange, #c45300)' };
 
 function Carte({ l, choisie, onClick }) {
   const attente = l.colonne.startsWith('e');
@@ -88,14 +88,14 @@ export default function SuiviValidationScreen() {
     <div className="card" data-testid="suivi-validation">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}><h2 style={{ margin: 0 }}>Suivi des validations</h2><SelecteurSociete valeur={societe} onChange={setSociete} /></div>
       <p className="hint" style={{ margin: '0 0 12px' }}>
-        Où en est chaque budget, depuis combien de jours ouvrés, et qui doit encore décider. En orange : plus de {SEUIL_ATTENTE_JOURS} jours d'attente à une étape, ou un refus pas corrigé depuis plus de {SEUIL_REFUS_JOURS} jours. Cliquez sur une agence pour voir la vie de son budget.
+        Où en est chaque budget, depuis combien de jours ouvrés, et qui doit encore décider. En orange : plus de {SEUIL_ATTENTE_JOURS} jours sans validation définitive depuis la soumission, ou un refus pas corrigé depuis plus de {SEUIL_REFUS_JOURS} jours. Cliquez sur une agence pour voir la vie de son budget.
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, marginBottom: 10 }}>
         {COLONNES.map((c) => <div key={c.cle} className="kpi" data-testid={'compteur-' + c.cle}><div className="label">{c.lib}</div><div className="value" style={{ color: COUL_COL[c.cle] }}>{s.compteurs[c.cle]}</div></div>)}
         <div className="kpi"><div className="label">En retard</div><div className="value" style={{ color: s.alertes ? 'var(--orange, #c45300)' : 'var(--ink65)' }}>{s.alertes}</div></div>
       </div>
       <p style={{ fontSize: 12, color: 'var(--ink65)', margin: '0 0 10px' }}>
-        Délai moyen : DR {d[1].moy === null ? '—' : d[1].moy.toFixed(1) + ' j'} · CG / DF {d[2].moy === null ? '—' : d[2].moy.toFixed(1) + ' j'} · Direction {d[3].moy === null ? '—' : d[3].moy.toFixed(1) + ' j'} (jours ouvrés, sur les étapes franchies depuis le début du journal)
+        Délai moyen entre la soumission et la validation définitive : {d.moy === null ? '—' : d.moy.toFixed(1) + ' j'} (jours ouvrés{d.n ? ', sur ' + d.n + ' budget' + (d.n > 1 ? 's' : '') : ''}). Circuit en parallèle : DR, contrôle de gestion et directeurs donnent leur avis sans s'attendre ; Bruno Sauvage ou Michael Bouigeon valident définitivement, en leur nom ou au nom du CODIR.
       </p>
       <label style={{ fontSize: 12, display: 'inline-flex', gap: 6, alignItems: 'center', marginBottom: 8 }}><input type="checkbox" checked={retardSeul} onChange={(e) => setRetardSeul(e.target.checked)} style={{ width: 'auto', margin: 0 }} /> En retard seulement</label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8, alignItems: 'start' }}>

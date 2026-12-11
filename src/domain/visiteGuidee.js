@@ -19,7 +19,7 @@ const ETAPES_VISITE_REX=[
   {ecran:'previsionnel',cible:'previsionnel',titre:'7. Prévisionnel',texte:'Le compte d\'exploitation de l\'agence se calcule à partir de vos saisies, jusqu\'au résultat d\'exploitation.'},
   {ecran:'finance',cible:'ms-ca',titre:'8. Synthèse',texte:'Comparez votre masse salariale / CA à 2026, 2025 et à la moyenne du réseau. Les points à revoir sont en haut de l\'écran.'},
   {ecran:'finance',cible:'historique',titre:'Enregistrement automatique',texte:'Tout est enregistré au fur et à mesure. ↶ annule (Ctrl+Z) et ↷ rétablit, jusqu\'à 50 actions.'},
-  {ecran:'objectif',cible:'soumettre',titre:'Soumettre au DR',texte:'Quand tout est prêt, cliquez sur Soumettre au DR. Le budget n\'est plus modifiable. S\'il vous est renvoyé, le motif s\'affiche ici. Date limite : 27 novembre.'},
+  {ecran:'objectif',cible:'soumettre',titre:'Soumettre à validation',texte:'Quand tout est prêt, cliquez sur Soumettre à validation. Le budget n\'est plus modifiable. S\'il vous est renvoyé, le motif s\'affiche ici. Date limite : 27 novembre.'},
   {ecran:'objectif',cible:'nav-aide',titre:'Besoin d\'aide ?',texte:'L\'écran Aide contient la FAQ et le bouton pour revoir cette visite.'}
 ];
 // Visite du DR : ses trois écrans (validation, saisie pour un REX, consolidation de la région)

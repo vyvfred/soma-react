@@ -142,7 +142,7 @@ export default function BudgetBar() {
   const autresRemplies = VERSIONS.filter((v) => v !== activeVersion && versionsRemplies[v]);
   const refus = profile.role === 'rex' && statut === 'brouillon' ? refusAAfficher(validation) : null;
   const peutSoumettre = ['rex', 'cg', 'df'].includes(profile.role) && versionsModifiables;
-  const libelleSoumettre = statut === 'brouillon' ? 'Soumettre au DR' : 'Re-soumettre au DR';
+  const libelleSoumettre = statut === 'brouillon' ? 'Soumettre à validation' : 'Re-soumettre à validation';
 
   return (
     <div className="budgetBar" data-testid="budget-bar" style={{ marginBottom: 16 }}>

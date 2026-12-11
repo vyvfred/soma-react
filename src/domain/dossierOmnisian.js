@@ -67,7 +67,7 @@ const METHODE = `## Comment lire ce dossier
 - **Heures supplémentaires (HS)** : heures de besoin non couvertes par l'équipe présente, après congés et absentéisme ; coût au taux horaire majoré.
 - **Congés payés des roulants** : jours acquis sur l'année ; règle de l'entreprise : 60 % de juin à octobre, 20 % de novembre à janvier, 20 % de février à mai, qui suit la modulation de la demande.
 - **Structures** : Siège, Centre de formation, Réseau adhérent et Exceptionnel ont un budget simplifié préparé par le contrôle de gestion.
-- **Statuts** : brouillon (en construction), puis soumis ou validé à chaque étage (DR, DF, DG, PDG). Seuls les budgets déposés sont définitifs côté REX.
+- **Statuts** : brouillon (en construction), puis soumis (avis du DR, du CG et des directeurs en parallèle), puis validé définitivement par un signataire du CODIR. Seuls les budgets déposés sont définitifs côté REX.
 - Les repères (2026, 2025, réseau) **éclairent** la décision : ce ne sont pas des seuils imposés. Un écart s'explique d'abord par le contexte rédigé par le REX.
 - Données agrégées : le dossier ne contient aucun nom ni salaire individuel.
 `;

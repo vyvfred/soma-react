@@ -434,7 +434,7 @@ export function BudgetProvider({ agenceNom, lectureSeule = false, saisieDR = fal
     majMeta(d.meta);
     setValidation(d.validation);
     setStatut('soumis_dr');
-    return { ok: true, message: 'Version ' + VERSION_LABELS[versionRef.current] + ' soumise au circuit de validation (Directeur Régional)' };
+    return { ok: true, message: 'Version ' + VERSION_LABELS[versionRef.current] + ' soumise à validation (DR, contrôle de gestion et CODIR, en parallèle)' };
   }, [saveNow, majMeta]);
 
   const value = {

@@ -195,7 +195,7 @@ export default function AppShell() {
     let actif = true;
     loadBudgetsForValidation(profile).then(({ budgets }) => {
       if (!actif) return;
-      setNbAValider(budgets.filter((b) => b.data && b.data.validation && enAttenteDe(ensureValidation(b.data.validation), profile.role)).length);
+      setNbAValider(budgets.filter((b) => b.data && b.data.validation && enAttenteDe(ensureValidation(b.data.validation), profile.role, !!profile.signataire_codir)).length);
     }).catch(() => {});
     return () => { actif = false; };
   }, [profile, active]);

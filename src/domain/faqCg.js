@@ -73,7 +73,7 @@ export const FAQ_CG_SECTIONS = [
   {
     "t": "Étape 7. Valider",
     "items": [
-      ["Mon rôle dans le circuit de validation ?", "Trois étapes : le DR, puis le contrôleur de gestion et le directeur financier ensemble, puis la Direction. Un budget arrive dans <b>Budgets à valider</b> après le DR. Il faut votre validation et celle du directeur financier pour qu'il passe à la Direction."],
+      ["Mon rôle dans le circuit de validation ?", "Vous donnez votre avis dès que le budget est soumis, sans attendre le DR : il arrive tout de suite dans <b>Budgets à valider</b>. Votre avis s'affiche pour les autres valideurs mais ne bloque pas le circuit ; la validation définitive revient à Bruno Sauvage ou Michael Bouigeon (en leur nom ou au nom du CODIR)."],
       ["Comment valider ou refuser un budget ?", "Dans <b>Budgets à valider</b>, chaque budget a sa fiche : point de départ, décisions du REX, résultat. Écrivez votre commentaire (obligatoire), puis <b>Valider</b> ou <b>Refuser</b>. La décision est enregistrée avec la date et votre nom."],
       ["Que se passe-t-il après un refus ?", "Le budget repart en brouillon chez le REX et toutes les validations sont effacées, y compris celle du DR. Le REX voit votre motif, corrige et soumet de nouveau. La validation repart du DR. Les refus restent visibles sur la fiche."]
     ]

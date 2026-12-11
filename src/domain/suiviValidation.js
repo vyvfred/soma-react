@@ -3,7 +3,7 @@
 // ({ agence, statut, data: { validation, meta, … }, updated_at }).
 // Le journal complet existe depuis le 3 décembre 2026 ; avant, il est reconstitué à partir des refus passés et des
 // décisions du cycle en cours (marqué « reconstitué »).
-import { ensureValidation, validateursEtage, VALIDATION_STAGES } from './validationEngine.js';
+import { ensureValidation, VALIDATION_STAGES, VALIDATOR_ROLES } from './validationEngine.js';
 
 export const SEUIL_ATTENTE_JOURS = 3;   // jours ouvrés d'attente avant alerte
 export const SEUIL_REFUS_JOURS = 5;     // jours ouvrés sans nouvelle soumission après un refus
@@ -11,13 +11,12 @@ export const SEUIL_REFUS_JOURS = 5;     // jours ouvrés sans nouvelle soumissio
 export const COLONNES = [
   { cle: 'brouillon', lib: 'Brouillon' },
   { cle: 'refuse', lib: 'Refusé, à corriger' },
-  { cle: 'e1', lib: 'Attente DR' },
-  { cle: 'e2', lib: 'Attente CG / DF' },
-  { cle: 'e3', lib: 'Attente Direction' },
+  { cle: 'e1', lib: 'Soumis, sans avis' },
+  { cle: 'e2', lib: 'Avis en cours' },
   { cle: 'valide', lib: 'Validé' }
 ];
 
-export const LIB_ROLE = { dr: 'DR', cg: 'Contrôle de gestion', df: 'Directeur financier', dg: 'DG / directeurs opérationnels', pdg: 'Président (PDG)' };
+export const LIB_ROLE = { dr: 'DR', cg: 'Contrôle de gestion', df: 'Directeur financier', dg: 'DG / directeurs opérationnels', pdg: 'Président (PDG)', final: 'Validation définitive (Bruno Sauvage ou Michael Bouigeon)' };
 
 // Jours ouvrés (lundi-vendredi) entre deux dates
 export function joursOuvres(de, a) {
@@ -37,7 +36,8 @@ export function journalBudget(row) {
   const ev = [];
   (v.historique || []).forEach((h) => {
     if (h.type === 'soumission' || h.type === 'resoumission') ev.push({ date: h.date, type: h.type, lib: h.type === 'soumission' ? 'Soumis' : 'Soumis à nouveau', par: h.par, version: h.version });
-    else if (h.type === 'decision') ev.push({ date: h.date, type: 'decision', lib: 'Validé (' + (LIB_ROLE[h.role] || h.role) + ')', role: h.role, par: h.par, commentaire: h.commentaire, etage: h.etage });
+    else if (h.type === 'decision') ev.push({ date: h.date, type: 'decision', lib: h.codir ? 'Validé au nom du CODIR' : h.definitive ? 'Validé définitivement' : 'Avis favorable (' + (LIB_ROLE[h.role] || h.role) + ')', role: h.role, par: h.par, commentaire: [h.commentaireCodir ? 'CODIR : ' + h.commentaireCodir : '', h.commentaire].filter(Boolean).join(' · '), etage: h.etage });
+    else if (h.type === 'commentaire') ev.push({ date: h.date, type: 'commentaire', lib: 'Commentaire (' + (LIB_ROLE[h.role] || h.role) + ')', role: h.role, par: h.par, commentaire: h.commentaire });
     else if (h.type === 'refus') ev.push({ date: h.date, type: 'refus', lib: 'Refusé (' + (LIB_ROLE[h.role] || h.role) + ')', role: h.role, par: h.par, commentaire: h.commentaire, etage: h.etage });
     else if (h.type === 'modif_cg') ev.push({ date: h.date, type: 'modif', lib: 'Modifié par ' + (h.role === 'df' ? 'la direction financière' : 'le contrôle de gestion') + (h.rubriques && h.rubriques.length ? ' (' + h.rubriques.join(', ') + ')' : ''), par: h.par, version: h.version });
     else if (h.type === 'etage_validé') ev.push({ date: h.date, type: 'etage', lib: h.etage >= 3 ? 'Budget validé définitivement' : 'Étape validée : ' + libEtage(h.etage), etage: h.etage });
@@ -71,16 +71,12 @@ export function etatCircuit(row, maintenant = new Date().toISOString()) {
     const r = dernier(['refus']), s = dernier(['soumission', 'resoumission']);
     if (r && (!s || r.date > s.date)) { colonne = 'refuse'; depuis = r.date; } else { colonne = 'brouillon'; depuis = row.updated_at || null; }
   } else {
-    const etage = v.etage || 1;
-    colonne = 'e' + Math.min(3, etage);
-    const roles = validateursEtage(etage);
-    valides = roles.filter((r) => v.decisions[r] && v.decisions[r].decision === 'valide');
-    manquants = roles.filter((r) => !valides.includes(r));
-    // Entrée dans l'étape : étape précédente validée après la dernière soumission, sinon la soumission
+    // Circuit en parallèle (déc. 2026) : avis libres, validation définitive par un signataire du CODIR
+    valides = VALIDATOR_ROLES.filter((r) => v.decisions[r] && v.decisions[r].decision === 'valide');
+    colonne = valides.length ? 'e2' : 'e1';
+    manquants = ['final'];
     const s = dernier(['soumission', 'resoumission']);
-    let entree = s;
-    if (etage > 1) { const e = journal.filter((x) => x.type === 'etage' && x.etage === etage - 1 && x.date && (!s || x.date >= s.date)).pop(); if (e) entree = e; }
-    depuis = entree && entree.date;
+    depuis = s && s.date;
     if (!depuis) { depuis = row.updated_at || null; approx = true; }
   }
   const jours = depuis ? joursOuvres(depuis, maintenant) : 0;
@@ -90,18 +86,17 @@ export function etatCircuit(row, maintenant = new Date().toISOString()) {
 
 // Délais moyens (jours ouvrés) de chaque étape, sur les cycles où l'entrée et la sortie sont connues
 function delaisEtapes(etats) {
-  const acc = { 1: [], 2: [], 3: [] };
+  const acc = [];
   etats.forEach(({ journal }) => {
-    let entree = null, etage = 1;
+    let entree = null;
     journal.forEach((e) => {
       if (!e.date) return;
-      if (e.type === 'soumission' || e.type === 'resoumission') { entree = e.date; etage = 1; }
-      else if (e.type === 'refus') { entree = null; }
-      else if (e.type === 'etage' && entree && e.etage === etage) { acc[etage].push(joursOuvres(entree, e.date)); entree = e.date; etage++; }
+      if (e.type === 'soumission' || e.type === 'resoumission') entree = e.date;
+      else if (e.type === 'refus') entree = null;
+      else if (e.type === 'etage' && e.etage >= 3 && entree) { acc.push(joursOuvres(entree, e.date)); entree = null; }
     });
   });
-  const moy = (t) => (t.length ? t.reduce((s, x) => s + x, 0) / t.length : null);
-  return { 1: { moy: moy(acc[1]), n: acc[1].length }, 2: { moy: moy(acc[2]), n: acc[2].length }, 3: { moy: moy(acc[3]), n: acc[3].length } };
+  return { moy: acc.length ? acc.reduce((s, x) => s + x, 0) / acc.length : null, n: acc.length };
 }
 
 // rows : lignes brutes des budgets ; agences : noms à suivre ; drParAgence : { agence: nom du DR }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   newValidation, ensureValidation, appliquerDecision, etageComplet,
-  validateursEtage, enAttenteDe, decisionLabel
+  validateursEtage, enAttenteDe, decisionLabel, ajouterCommentaire
 } from './validationEngine.js';
 
 describe('moteur de validation — structure', () => {
@@ -31,44 +31,44 @@ describe('moteur de validation — transitions', () => {
     expect(r.ok).toBe(false);
   });
 
-  it('un rôle non attendu à l’étage courant est refusé', () => {
-    const r = appliquerDecision(newValidation(), 'cg', 'valide', 'ok', 'CG'); // étage 1 = DR
-    expect(r.ok).toBe(false);
+  it('un rôle hors circuit est refusé', () => {
+    expect(appliquerDecision(newValidation(), 'rex', 'valide', 'ok', 'X').ok).toBe(false);
   });
-
-  it('étage 1 (DR seul) : la validation fait passer à l’étage 2', () => {
-    const r = appliquerDecision(newValidation(), 'dr', 'valide', 'RAS', 'DR');
-    expect(r.ok).toBe(true);
-    expect(r.etageSuivant).toBe(2);
-    expect(r.validation.etage).toBe(2);
+  it('circuit en parallèle : chacun donne son avis dans n’importe quel ordre, sans clore le budget', () => {
+    let v = newValidation();
+    let r = appliquerDecision(v, 'dg', 'valide', 'Avis DG', 'Jérôme');
+    expect(r.ok).toBe(true); expect(r.definitif).toBeFalsy(); expect(r.validation.statut).toBe('en_cours');
+    r = appliquerDecision(r.validation, 'cg', 'valide', 'Avis CG', 'Florent');
+    expect(r.ok).toBe(true); expect(r.validation.statut).toBe('en_cours');
+    expect(r.validation.decisions.dr).toBe(null); // le DR n'a pas encore donné son avis : rien ne bloque
   });
-
-  it('étage 2 (CG + DF) : une seule validation ne suffit pas', () => {
-    let v = appliquerDecision(newValidation(), 'dr', 'valide', 'ok', 'DR').validation;
-    const r = appliquerDecision(v, 'cg', 'valide', 'ok', 'CG');
-    expect(r.ok).toBe(true);
-    expect(r.etageSuivant).toBeUndefined(); // en attente de DF
-    expect(r.validation.etage).toBe(2);
+  it('un signataire valide définitivement en son nom, même sans les autres avis', () => {
+    const r = appliquerDecision(newValidation(), 'df', 'valide', 'OK pour moi', 'Bruno', { signataire: true });
+    expect(r.definitif).toBe(true); expect(r.validation.statut).toBe('valide');
+    const d = r.validation.historique.find((h) => h.type === 'decision');
+    expect(d.definitive).toBe(true); expect(d.codir).toBeFalsy();
   });
-
-  it('étage 2 complet (CG + DF) → passage à l’étage 3', () => {
-    let v = appliquerDecision(newValidation(), 'dr', 'valide', 'ok', 'DR').validation;
-    v = appliquerDecision(v, 'cg', 'valide', 'ok', 'CG').validation;
-    const r = appliquerDecision(v, 'df', 'valide', 'ok', 'DF');
-    expect(r.etageSuivant).toBe(3);
+  it('validation au nom du CODIR : commentaire commun et/ou individuel', () => {
+    expect(appliquerDecision(newValidation(), 'dg', 'valide', '', 'Michael', { signataire: true, codir: true, commentaireCodir: '' }).ok).toBe(false);
+    const r = appliquerDecision(newValidation(), 'dg', 'valide', '', 'Michael', { signataire: true, codir: true, commentaireCodir: 'Validé en CODIR du 11/12' });
+    expect(r.ok).toBe(true); expect(r.definitif).toBe(true);
+    const d = r.validation.historique.find((h) => h.type === 'decision');
+    expect(d.codir).toBe(true); expect(d.commentaireCodir).toBe('Validé en CODIR du 11/12');
+    const r2 = appliquerDecision(newValidation(), 'dg', 'valide', 'Mon avis', 'Michael', { signataire: true, codir: true, commentaireCodir: 'Position CODIR' });
+    const d2 = r2.validation.historique.find((h) => h.type === 'decision');
+    expect([d2.commentaire, d2.commentaireCodir]).toEqual(['Mon avis', 'Position CODIR']);
   });
-
-  it('validation finale à l’étage 3 (DG + PDG) → budget définitivement validé', () => {
-    let v = appliquerDecision(newValidation(), 'dr', 'valide', 'ok', 'DR').validation;
-    v = appliquerDecision(v, 'cg', 'valide', 'ok', 'CG').validation;
-    v = appliquerDecision(v, 'df', 'valide', 'ok', 'DF').validation;
-    const partiel = appliquerDecision(v, 'dg', 'valide', 'ok', 'DG');
-    expect(partiel.definitif).toBeUndefined(); // en attente de PDG
-    const r = appliquerDecision(partiel.validation, 'pdg', 'valide', 'ok', 'PDG');
-    expect(r.definitif).toBe(true);
-    expect(r.validation.statut).toBe('valide');
+  it('« au nom du CODIR » sans être signataire : simple avis', () => {
+    const r = appliquerDecision(newValidation(), 'pdg', 'valide', 'ok', 'JC', { codir: true, commentaireCodir: 'x' });
+    expect(r.definitif).toBeFalsy(); expect(r.validation.statut).toBe('en_cours');
   });
-
+  it('plus aucune décision une fois validé définitivement ; commentaire libre possible', () => {
+    const v = appliquerDecision(newValidation(), 'df', 'valide', 'ok', 'Bruno', { signataire: true }).validation;
+    expect(appliquerDecision(v, 'dr', 'refuse', 'non', 'DR').ok).toBe(false);
+    const c = ajouterCommentaire(v, 'pdg', 'Bien noté', 'JC');
+    expect(c.ok).toBe(true); expect(c.validation.historique.pop()).toMatchObject({ type: 'commentaire', role: 'pdg', commentaire: 'Bien noté' });
+    expect(ajouterCommentaire(v, 'dg', '  ', 'X').ok).toBe(false);
+  });
   it('un refus renvoie au REX et réinitialise les décisions', () => {
     let v = appliquerDecision(newValidation(), 'dr', 'valide', 'ok', 'DR').validation;
     v = appliquerDecision(v, 'cg', 'valide', 'ok', 'CG').validation;
@@ -82,12 +82,15 @@ describe('moteur de validation — transitions', () => {
 });
 
 describe('enAttenteDe', () => {
-  it('vrai pour le DR sur une validation neuve', () => {
-    expect(enAttenteDe(newValidation(), 'dr')).toBe(true);
+  it('vrai pour chaque valideur tant qu’il n’a pas donné son avis', () => {
+    expect(['dr', 'cg', 'df', 'dg', 'pdg'].every((r) => enAttenteDe(newValidation(), r))).toBe(true);
   });
-  it('faux une fois que le DR a validé', () => {
-    const v = appliquerDecision(newValidation(), 'dr', 'valide', 'ok', 'DR').validation;
-    expect(enAttenteDe(v, 'dr')).toBe(false);
+  it('faux après son avis, toujours vrai pour un signataire tant que le budget n’est pas validé', () => {
+    const v = appliquerDecision(newValidation(), 'dg', 'valide', 'ok', 'Jérôme').validation;
+    expect(enAttenteDe(v, 'dg')).toBe(false);
+    expect(enAttenteDe(v, 'dg', true)).toBe(true);
+    const f = appliquerDecision(v, 'df', 'valide', 'ok', 'Bruno', { signataire: true }).validation;
+    expect(enAttenteDe(f, 'df', true)).toBe(false);
   });
 });
 
