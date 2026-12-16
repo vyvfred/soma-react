@@ -295,6 +295,10 @@ export default function AppShell() {
             </button>
           ))}
           <button className="soma-navbtn" data-testid="lien-vision" onClick={() => { setVision('demande'); setMenuMobile(false); }} style={{ marginTop: 18, fontSize: 12, color: 'var(--ink65)', fontStyle: 'italic' }}>La vision de SOMA</button>
+          {profile && ['dg', 'pdg', 'df', 'admin'].includes(profile.role) ? (
+            <a className="soma-navbtn" data-testid="lien-presentation" href={import.meta.env.BASE_URL + 'docs/SOMA_presentation_budget_2027.pdf'} download="SOMA_presentation_budget_2027.pdf" target="_blank" rel="noopener"
+              onClick={() => setMenuMobile(false)} style={{ display: 'block', textDecoration: 'none', fontSize: 12, color: 'var(--ink65)' }}>⬇ Présentation SOMA (PDF)</a>
+          ) : null}
           </>}
         </nav>
 
