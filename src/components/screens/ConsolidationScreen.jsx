@@ -20,6 +20,7 @@ import BoutonExportDetaille from '../BoutonExportDetaille.jsx';
 import { fichierDepuisReseau } from '../../domain/exportAgenceSources.js';
 import { classeurReseau, nomFichierReseau } from '../../domain/exportReseau.js';
 import { telechargerClasseur } from '../../lib/importExcel.js';
+import { estErreurVersion, signalerNouvelleVersion } from '../../lib/nouvelleVersion.js';
 import DossierOmnisian from '../DossierOmnisian.jsx';
 
 function Kpi({ label, value, note }) {
@@ -136,7 +137,7 @@ export default function ConsolidationScreen() {
           onClick={async () => {
             setExportEtat('cours');
             try { await telechargerClasseur(feuillesConsolidation(mapAgences, ops).concat(conso && !conso.erreur ? [feuilleConsolide(conso, region)] : []), nomFichierConsolidation()); setExportEtat('ok'); }
-            catch (e) { setExportEtat('erreur'); }
+            catch (e) { if (estErreurVersion(e)) signalerNouvelleVersion(); setExportEtat('erreur'); }
           }}
           style={{ width: 'auto', margin: 0, fontSize: 12, padding: '7px 14px', background: 'linear-gradient(135deg,var(--green),#45c87a)', color: '#fff', border: 'none', fontWeight: 700 }}>
           {exportEtat === 'cours' ? '⏳ Génération…' : exportEtat === 'ok' ? '✓ Exporté' : exportEtat === 'erreur' ? '⚠ Échec, réessayer' : '📥 Export Excel'}
