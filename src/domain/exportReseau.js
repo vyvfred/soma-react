@@ -66,7 +66,7 @@ export function classeurReseau(map, ops, { region = false, perimetre = '' } = {}
   // ── Synthèse réseau : une ligne par entité ───────────────────────────────────
   const syn = [[titre('Budget 2027 · ' + (perimetre || (region ? 'ma région' : 'réseau')))],
     [note('Export du ' + new Date().toLocaleDateString('fr-FR') + ' · ' + entites.length + ' entités' + (erreurs.length ? ' · non lues : ' + erreurs.join(', ') : '') + ' · Montants annuels issus de l\'onglet Base.')],
-    ['Entité', 'Statut', 'Version', 'CA', 'Charges de personnel', 'MS / CA', 'EBE', 'Résultat d\'exploitation', 'Résultat net', 'Besoin (h)', 'Disponible (h)', 'Tension', 'HS (h)', 'Part HS à +50 %', 'Coût des HS', 'ETP roulants', 'Salariés', 'CP générés (j)', 'CP planifiés (j)'].map(entete)];
+    ['Entité', 'Statut', 'Version', 'CA', 'Charges de personnel', 'MS / CA', 'EBE', 'Résultat d\'exploitation', 'Résultat net', 'Besoin (h)', 'Disponible (h)', 'Tension', 'HS (h)', 'Part HS à +50 %', 'Coût des HS', 'ETP roulants', 'Salariés', 'CP générés (j)', 'CP planifiés (j)', 'EBE / CA', 'REX / CA', 'Net / CA'].map(entete)];
   entites.forEach((e, i) => {
     const n = 4 + i, ent = 'A' + n, a = e.a;
     let etp = 0, nb = 0, cpg = 0, cpp = 0, cHS = 0, p50 = 0;
@@ -78,12 +78,14 @@ export function classeurReseau(map, ops, { region = false, perimetre = '' } = {}
       fx(SI(ent, "EXCEDENT BRUT D'EXPLOITATION", 'P'), 'eur'), fx(SI(ent, "RESULTAT D'EXPLOITATION", 'P'), 'eur'), fx(SI(ent, 'RESULTAT NET', 'P'), 'eur'),
       fx(SI(ent, RUB_HEURES[0], 'P'), 'h'), fx(SI(ent, RUB_HEURES[1], 'P'), 'h'), fx('IF(K' + n + '>0,J' + n + '/K' + n + ',"")', 'pct'), fx(SI(ent, RUB_HEURES[2], 'P'), 'h'),
       e.structure ? '' : soma(Math.round(p50 * 1000) / 1000, 'pct'), e.structure ? '' : soma(r2(cHS), 'eur'),
-      soma(r2(etp), 'dec2'), soma(nb, 'int'), e.structure ? '' : soma(cpg, 'int'), e.structure ? '' : soma(r2(cpp), 'dec2')]);
+      soma(r2(etp), 'dec2'), soma(nb, 'int'), e.structure ? '' : soma(cpg, 'int'), e.structure ? '' : soma(r2(cpp), 'dec2'),
+      fx('IF(D' + n + '<>0,G' + n + '/D' + n + ',"")', 'pct'), fx('IF(D' + n + '<>0,H' + n + '/D' + n + ',"")', 'pct'), fx('IF(D' + n + '<>0,I' + n + '/D' + n + ',"")', 'pct')]);
   });
   const fs = 3 + entites.length, ts = fs + 1, S = (c, fmt) => fx('SUM(' + c + '4:' + c + fs + ')', fmt, 'total');
   syn.push([tot('Total'), tot(''), tot(''), S('D', 'eur'), S('E', 'eur'), fx('IF(D' + ts + '<>0,E' + ts + '/D' + ts + ',"")', 'pct', 'total'), S('G', 'eur'), S('H', 'eur'), S('I', 'eur'),
     S('J', 'h'), S('K', 'h'), fx('IF(K' + ts + '>0,J' + ts + '/K' + ts + ',"")', 'pct', 'total'), S('M', 'h'),
-    fx('IF(M' + ts + '>0,SUMPRODUCT(M4:M' + fs + ',N4:N' + fs + ')/M' + ts + ',"")', 'pct', 'total'), S('O', 'eur'), S('P', 'dec2'), S('Q', 'int'), S('R', 'int'), S('S', 'dec2')]);
+    fx('IF(M' + ts + '>0,SUMPRODUCT(M4:M' + fs + ',N4:N' + fs + ')/M' + ts + ',"")', 'pct', 'total'), S('O', 'eur'), S('P', 'dec2'), S('Q', 'int'), S('R', 'int'), S('S', 'dec2'),
+    fx('IF(D' + ts + '<>0,G' + ts + '/D' + ts + ',"")', 'pct', 'total'), fx('IF(D' + ts + '<>0,H' + ts + '/D' + ts + ',"")', 'pct', 'total'), fx('IF(D' + ts + '<>0,I' + ts + '/D' + ts + ',"")', 'pct', 'total')]);
 
   // ── Compte de résultat par entité (annuel) ───────────────────────────────────
   const cre = [[titre('Compte de résultat 2027 par entité')], [note('Montants annuels ; colonne Consolidé = somme des entités.')],
@@ -93,12 +95,22 @@ export function classeurReseau(map, ops, { region = false, perimetre = '' } = {}
     cre.push([k ? tot(r.label) : r.label].concat(entites.map((e, j) => fx(SI(col(1 + j) + '$3', r.label, 'P'), 'eur', k)), [fx('SUM(B' + n + ':' + last + n + ')', 'eur', 'total')]));
   });
 
-  // ── Compte de résultat consolidé par mois ────────────────────────────────────
-  const crm = [[titre('Compte de résultat consolidé par mois')], [note('Somme de toutes les entités de l\'export, mois par mois.')],
-    [entete('Rubrique')].concat(MOIS.map(entete), [entete('Année')])];
+  // ── Même compte de résultat en % du CA de chaque entité (déc. 2026) ──────────
+  const ligCA = 4 + T.findIndex((r) => r.label === "Chiffre d'affaires");
+  const CRE = "'CR par entité'!";
+  const crp = [[titre('Compte de résultat 2027 par entité, en % du CA')], [note('Chaque montant de l\'onglet « CR par entité » divisé par le CA de l\'entité (vide si l\'entité n\'a pas de CA).')],
+    [entete('Rubrique')].concat(entites.map((e) => entete(e.nom)), [entete('Consolidé')])];
   T.forEach((r, i) => {
     const n = 4 + i, k = r.type === 'subtotal' ? 'total' : undefined;
-    crm.push([k ? tot(r.label) : r.label].concat(M.map((_, m) => fx(SIall(r.label, MC(m)), 'eur', k)), [fx('SUM(B' + n + ':M' + n + ')', 'eur', 'total')]));
+    crp.push([k ? tot(r.label) : r.label].concat(entites.concat([null]).map((e, j) => { const c = col(1 + j); return fx('IF(' + CRE + c + '$' + ligCA + '<>0,' + CRE + c + n + '/' + CRE + c + '$' + ligCA + ',"")', 'pct', k); })));
+  });
+
+  // ── Compte de résultat consolidé par mois ────────────────────────────────────
+  const crm = [[titre('Compte de résultat consolidé par mois')], [note('Somme de toutes les entités de l\'export, mois par mois.')],
+    [entete('Rubrique')].concat(MOIS.map(entete), [entete('Année'), entete('% CA')])];
+  T.forEach((r, i) => {
+    const n = 4 + i, k = r.type === 'subtotal' ? 'total' : undefined;
+    crm.push([k ? tot(r.label) : r.label].concat(M.map((_, m) => fx(SIall(r.label, MC(m)), 'eur', k)), [fx('SUM(B' + n + ':M' + n + ')', 'eur', 'total'), fx('IF($N$' + ligCA + '<>0,N' + n + '/$N$' + ligCA + ',"")', 'pct', k)]));
   });
 
   // ── Heures par agence et par mois ────────────────────────────────────────────
@@ -110,9 +122,10 @@ export function classeurReseau(map, ops, { region = false, perimetre = '' } = {}
   hm.push([tot('Total')].concat(M.map((_, m) => fx('SUM(' + col(1 + m) + '4:' + col(1 + m) + fh + ')', 'h', 'total')), [fx('SUM(N4:N' + fh + ')', 'h', 'total')]));
 
   const feuilles = [
-    { nom: 'Synthèse réseau', largeurs: [24, 16, 8, 13, 13, 8, 13, 13, 13, 11, 11, 8, 10, 9, 12, 9, 8, 9, 9], gel: { x: 1, y: 3 }, lignes: syn },
+    { nom: 'Synthèse réseau', largeurs: [24, 16, 8, 13, 13, 8, 13, 13, 13, 11, 11, 8, 10, 9, 12, 9, 8, 9, 9, 9, 9, 9], gel: { x: 1, y: 3 }, lignes: syn },
     { nom: 'CR par entité', largeurs: [44].concat(entites.map(() => 13), [14]), gel: { x: 1, y: 3 }, lignes: cre },
-    { nom: 'CR consolidé mensuel', largeurs: [44].concat(Array(12).fill(12), [14]), gel: { x: 1, y: 3 }, lignes: crm },
+    { nom: 'CR par entité (% CA)', largeurs: [44].concat(entites.map(() => 11), [12]), gel: { x: 1, y: 3 }, lignes: crp },
+    { nom: 'CR consolidé mensuel', largeurs: [44].concat(Array(12).fill(12), [14, 9]), gel: { x: 1, y: 3 }, lignes: crm },
     { nom: 'HS par mois', largeurs: [24].concat(Array(12).fill(9), [11]), gel: { x: 1, y: 3 }, lignes: hm },
     { nom: 'Base', largeurs: [24, 14, 40].concat(Array(12).fill(11), [13]), gel: { x: 3, y: 3 }, lignes: base }
   ];
