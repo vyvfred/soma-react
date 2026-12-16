@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:parcours": "vitest run --config vitest.parcours.config.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

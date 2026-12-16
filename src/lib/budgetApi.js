@@ -159,6 +159,23 @@ export async function loadBudgetsForValidation(profile) {
   return { budgets: data || [], noRegion: false };
 }
 
+// Version légère pour la pastille du menu : seulement le circuit de validation de chaque budget
+// (quelques Ko au lieu des budgets complets, ~3 Mo pour le réseau).
+export async function loadValidationsLegeres(profile) {
+  let agenceNames = null;
+  if (profile.role === 'dr') {
+    if (!profile.region_id) return [];
+    const { data: ags } = await sb.from('agences').select('nom').eq('region_id', profile.region_id);
+    agenceNames = (ags || []).map((a) => a.nom);
+    if (!agenceNames.length) return [];
+  }
+  let query = sb.from('budgets').select('agence,statut,validation:data->validation').eq('annee', ANNEE);
+  if (agenceNames) query = query.in('agence', agenceNames);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || []).map((b) => ({ agence: b.agence, statut: b.statut, validation: b.validation || (b.data && b.data.validation) || null }));
+}
+
 // Enregistre une décision de validation. Reproduit fidèlement deciderBudget :
 //   - recharge le budget frais (évite les conflits),
 //   - applique la transition via le moteur pur (appliquerDecision),

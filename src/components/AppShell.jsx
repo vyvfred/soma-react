@@ -25,7 +25,7 @@ import { VERSION_LABELS, VERSION_COLORS } from '../domain/versions.js';
 import { collecterAnomalies } from '../domain/anomalies.js';
 import { STRUCTURES, LIB_STRUCTURES } from '../domain/calculations.js';
 import { toast } from './Toast.jsx';
-import { loadBudgetsForValidation } from '../lib/budgetApi.js';
+import { loadValidationsLegeres } from '../lib/budgetApi.js';
 import { enAttenteDe, ensureValidation } from '../domain/validationEngine.js';
 
 // Sauvegarde manuelle (port de « 💾 Sauvegarder maintenant »)
@@ -193,12 +193,14 @@ export default function AppShell() {
   useEffect(() => {
     if (!['dr', 'cg', 'df', 'dg', 'pdg'].includes(profile.role)) { setNbAValider(0); return undefined; }
     let actif = true;
-    loadBudgetsForValidation(profile).then(({ budgets }) => {
+    // Requête légère (circuit de validation seulement), rafraîchie à l'ouverture et en quittant « Budgets à valider »,
+    // et non plus à chaque changement d'écran (qui rechargeait tous les budgets du réseau)
+    loadValidationsLegeres(profile).then((rows) => {
       if (!actif) return;
-      setNbAValider(budgets.filter((b) => b.data && b.data.validation && enAttenteDe(ensureValidation(b.data.validation), profile.role, !!profile.signataire_codir)).length);
+      setNbAValider(rows.filter((b) => b.validation && enAttenteDe(ensureValidation(b.validation), profile.role, !!profile.signataire_codir)).length);
     }).catch(() => {});
     return () => { actif = false; };
-  }, [profile, active]);
+  }, [profile, active === 'validation']); // eslint-disable-line react-hooks/exhaustive-deps
 
   const activeLabel = (panels.find((p) => p[0] === active) || [active, active])[1];
   const Screen = screenFor(active);
