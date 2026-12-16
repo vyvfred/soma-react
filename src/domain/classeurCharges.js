@@ -193,4 +193,33 @@ function appliquerChargesBudget(data, lignesEntite){
   return { data: d, nbPostes: nb };
 }
 
-export { CLASSEUR_MOIS, postesClasseur, posteAutorise, construireClasseurCharges, lireClasseurCharges, appliquerChargesBudget };
+// Saisie en ligne d'un poste pour tout le réseau (déc. 2026) : même syntaxe qu'une case du classeur.
+// « 48000 » (annuel, ÷ 12), « 48000 prorata CA », « 3,2 % ». Renvoie { ligne } ou { erreur } ; vide → null.
+function lireValeurCharge(texte, poste){
+  var t = String(texte === null || texte === undefined ? '' : texte).trim();
+  if(t === '') return null;
+  if(/%\s*$/.test(t)){
+    var p = nombreClasseur(t.replace('%', ''));
+    if(isNaN(p)) return { erreur: '« ' + t + ' » illisible' };
+    if(poste === "Chiffre d'affaires") return { erreur: 'le CA ne peut pas être un % du CA' };
+    return { ligne: { mode: 'pct', pct: p } };
+  }
+  var cle = 'monthly12', txt = t;
+  var up = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  var m = up.match(/(PRORATA CA|÷ ?12|\/ ?12)$/);
+  if(m){ cle = m[1] === 'PRORATA CA' ? 'ca' : 'monthly12'; txt = t.slice(0, t.length - m[1].length); }
+  var n = nombreClasseur(txt);
+  if(isNaN(n)) return { erreur: '« ' + t + ' » illisible' };
+  return { ligne: { mode: 'annual', annual: n, allocationKey: cle } };
+}
+// Valeur actuelle d'un poste dans une version, en texte (même syntaxe que la saisie)
+function valeurChargeTexte(x){
+  if(!x) return '';
+  if(x.mode === 'pct') return +x.pct ? fmtPctClasseur(x.pct) : '';
+  if(x.mode === 'annual') return +x.annual ? String(+x.annual) + (x.allocationKey === 'ca' ? ' prorata CA' : '') : '';
+  if(x.mode === 'month'){ var s = (x.values || []).reduce(function(a, v){ return a + (+v || 0); }, 0); return s ? 'mensuel : ' + Math.round(s) : ''; }
+  if(x.mode === 'pctMois') return 'mensuel en %';
+  return '';
+}
+
+export { lireValeurCharge, valeurChargeTexte, CLASSEUR_MOIS, postesClasseur, posteAutorise, construireClasseurCharges, lireClasseurCharges, appliquerChargesBudget };
