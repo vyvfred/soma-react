@@ -9,6 +9,8 @@ import { agency, M, avecCacheMoteur } from '../../domain/calculations.js';
 import { AGENCES } from '../../config/agences.js';
 import { completerAtterrissageCA, AGENCE_RESEAU, INDICATEURS_REPERES, lireTableauDeBord, reperesAgence, serieRep, estimRep, valRep } from '../../domain/reperes.js';
 import ReperesBloc, { periodeReperes } from '../ReperesBloc.jsx';
+import Comparaisons from '../Comparaisons.jsx';
+import { useTri, ThTri } from '../Tri.jsx';
 
 // Écran « Tableau de bord 2026 » (nov. 2026) : le CG importe le tableau de bord et estime les derniers mois ;
 // DR (sa région), DF, DG et PDG consultent, agence par agence, le budget 2027 face aux repères 2026.
@@ -83,7 +85,7 @@ export default function ReperesScreen() {
     const x = reperesAgence(a, etat.reperes[nom]);
     const L = {}; x.lignes.forEach((l) => { L[l.cle] = l; });
     const n = { alerte: 0, attention: 0, info: 0 }; x.alertes.forEach((al) => { n[al.niveau]++; });
-    return { nom, a, r: etat.reperes[nom], x, L, n, statut: b ? b.statut : null, rex26: L.ca.v2026 ? L.rex.v2026 / L.ca.v2026 * 100 : null, rex27: L.ca.v2027 ? L.rex.v2027 / L.ca.v2027 * 100 : null };
+    return { nom, a, r: etat.reperes[nom], x, L, n, statut: b ? b.statut : null, rex26: L.ca.v2026 ? L.rex.v2026 / L.ca.v2026 * 100 : null, rex27: L.ca.v2027 ? L.rex.v2027 / L.ca.v2027 * 100 : null, rexV26: L.rex.v2026, rexV27: L.ca.v2027 ? L.rex.v2027 : null, ecart: L.ca.v2026 && L.ca.v2027 ? (L.ca.v2027 / L.ca.v2026 - 1) * 100 : null };
   }).sort((u, v) => (v.n.alerte - u.n.alerte) || (v.n.attention - u.n.attention) || u.nom.localeCompare(v.nom))), [etat]);
 
   async function importer(f) {
@@ -102,6 +104,12 @@ export default function ReperesScreen() {
   }
 
   const sel = lignes.find((l) => l.nom === choix);
+  const t = useTri();
+  const VAL = { nom: (l) => l.nom, clos: (l) => l.r.moisClos || 0, ca26: (l) => l.L.ca.v2026, ca27: (l) => l.L.ca.v2027 || null, ecart: (l) => l.ecart, rexV26: (l) => l.rexV26, rex26: (l) => l.rex26, rexV27: (l) => l.rexV27, rex27: (l) => l.rex27, alertes: (l) => l.n.alerte * 100 + l.n.attention };
+  const affichees = t.trier(lignes, (l, c) => VAL[c](l));
+  // Total des lignes affichées (agences et structures importées)
+  const somme = (f) => { let s = 0, n = 0; lignes.forEach((l) => { const v = f(l); if (v !== null && v !== undefined && isFinite(v)) { s += v; n++; } }); return n ? s : null; };
+  const tot = { ca26: somme((l) => l.L.ca.v2026), ca27: somme((l) => l.L.ca.v2027 || null), rexV26: somme((l) => l.rexV26), rexV27: somme((l) => l.rexV27) };
   return (
     <>
       <div className="card">
@@ -124,18 +132,20 @@ export default function ReperesScreen() {
           <div style={{ overflowX: 'auto' }}>
             <table data-testid="tdb-table" style={{ borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
               <thead><tr>
-                <th style={{ textAlign: 'left', padding: '4px 6px' }}>Agence</th><th>Atterrissage</th><th>CA 2026</th><th>CA 2027</th><th>Écart</th><th>REX/CA 2026</th><th>REX/CA 2027</th><th>Alertes</th>
+                <ThTri t={t} cle="nom" texte style={{ textAlign: 'left', padding: '4px 6px' }}>Agence</ThTri><ThTri t={t} cle="clos">Atterrissage</ThTri><ThTri t={t} cle="ca26">CA 2026</ThTri><ThTri t={t} cle="ca27">CA 2027</ThTri><ThTri t={t} cle="ecart">Écart</ThTri>
+                <ThTri t={t} cle="rexV26" title="Résultat d'exploitation 2026 (atterrissage)">REX 2026</ThTri><ThTri t={t} cle="rex26">REX/CA 2026</ThTri><ThTri t={t} cle="rexV27" title="Résultat d'exploitation du budget 2027">REX 2027</ThTri><ThTri t={t} cle="rex27">REX/CA 2027</ThTri><ThTri t={t} cle="alertes">Alertes</ThTri>
               </tr></thead>
               <tbody>
-                {lignes.map((l) => {
-                  const d = l.L.ca.v2026 && l.L.ca.v2027 ? (l.L.ca.v2027 / l.L.ca.v2026 - 1) * 100 : null;
+                {affichees.map((l) => {
+                  const d = l.ecart;
                   return (
                     <tr key={l.nom} data-testid={'tdb-ligne-' + l.nom} onClick={() => setChoix(l.nom === choix ? null : l.nom)} style={{ cursor: 'pointer', borderTop: '1px solid var(--border)', background: l.nom === choix ? 'var(--bg2)' : undefined }}>
                       <td style={{ padding: '5px 6px', fontWeight: 700 }}>{l.nom}</td>
                       <td style={{ textAlign: 'center', color: l.L.ca.manquants ? 'var(--orange)' : 'var(--green)' }} title={periodeReperes(l.r)}>{l.r.moisClos || 0} mois{l.L.ca.manquants ? ' + à estimer' : ' + estimés'}</td>
                       <td className="num">{k(l.L.ca.v2026)}</td><td className="num">{l.L.ca.v2027 ? k(l.L.ca.v2027) : '—'}</td>
                       <td className="num" style={{ color: d !== null && Math.abs(d) > 3 ? 'var(--orange)' : undefined }}>{d === null ? '—' : (d > 0 ? '+' : '') + p1(d)}</td>
-                      <td className="num">{p1(l.rex26)}</td><td className="num">{p1(l.rex27)}</td>
+                      <td className="num" style={{ color: l.rexV26 < 0 ? 'var(--orange)' : undefined }}>{k(l.rexV26)}</td><td className="num">{p1(l.rex26)}</td>
+                      <td className="num" style={{ color: l.rexV27 < 0 ? 'var(--orange)' : undefined }}>{k(l.rexV27)}</td><td className="num">{p1(l.rex27)}</td>
                       <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
                         {l.n.alerte ? <span style={{ color: 'var(--red, #c0392b)', fontWeight: 700 }}>⚠ {l.n.alerte} </span> : null}
                         {l.n.attention ? <span style={{ color: 'var(--orange)', fontWeight: 700 }}>◆ {l.n.attention}</span> : null}
@@ -145,7 +155,17 @@ export default function ReperesScreen() {
                   );
                 })}
               </tbody>
+              <tfoot>
+                <tr data-testid="tdb-total" style={{ borderTop: '2px solid var(--border)', fontWeight: 700 }}>
+                  <td style={{ padding: '5px 6px' }}>Total ({lignes.length})</td><td />
+                  <td className="num">{k(tot.ca26)}</td><td className="num">{k(tot.ca27)}</td>
+                  <td className="num">{tot.ca26 && tot.ca27 ? (tot.ca27 > tot.ca26 ? '+' : '') + p1((tot.ca27 / tot.ca26 - 1) * 100) : '—'}</td>
+                  <td className="num">{k(tot.rexV26)}</td><td className="num">{tot.ca26 ? p1(tot.rexV26 / tot.ca26 * 100) : '—'}</td>
+                  <td className="num">{k(tot.rexV27)}</td><td className="num">{tot.ca27 ? p1(tot.rexV27 / tot.ca27 * 100) : '—'}</td><td />
+                </tr>
+              </tfoot>
             </table>
+            <p className="hint" style={{ fontSize: 11, marginTop: 6 }}>Touchez un en-tête pour trier (▼ du plus élevé au plus faible, ▲ l'inverse) ; touchez une agence pour son détail. Le total additionne les lignes du tableau, structures comprises.</p>
           </div>
         )}
       </div>
@@ -154,6 +174,7 @@ export default function ReperesScreen() {
           <h3 style={{ marginTop: 0 }}>{sel.nom}</h3>
           {cg ? <Estimation agence={sel.nom} r={sel.r} a={sel.a} onEnregistre={recharger} /> : null}
           <ReperesBloc a={sel.a} r={sel.r} sansBudget={!sel.L.ca.v2027} />
+          {profile.role !== 'rex' ? <details style={{ marginTop: 10 }} data-testid="tdb-cr-complet"><summary style={{ cursor: 'pointer', fontWeight: 600 }}>Compte de résultat complet, jusqu'au résultat net</summary><Comparaisons a={sel.a} r={sel.r} reseau={etat.reperes[AGENCE_RESEAU] || null} complet /></details> : null}
         </div>
       ) : null}
     </>

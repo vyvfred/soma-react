@@ -4,6 +4,7 @@ import { chargerReperes } from '../../lib/reperesApi.js';
 import { agencesOps } from '../../config/agences.js';
 import SelecteurSociete, { useSociete } from '../SelecteurSociete.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useTri, ThTri } from '../Tri.jsx';
 import { evolutionReseau, INDICATEURS_EVOLUTION, METHODES_EVOLUTION, METHODE_COMMUNE } from '../../domain/evolution2027.js';
 
 const k = (v) => (v === null || v === undefined ? '—' : Math.round(v / 1000).toLocaleString('fr-FR') + ' k€');
@@ -11,8 +12,10 @@ const kd = (v) => (v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + 
 const tx = (v) => (v === null || v === undefined ? '—' : v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' €/h');
 const txd = (v) => (v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' €/h');
 const pc = (v) => (v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %');
-const val = (cle, v) => (cle === 'txr' ? tx(v) : k(v));
-const dlt = (cle, v) => (cle === 'txr' ? txd(v) : kd(v));
+const p1 = (v) => (v === null || v === undefined || !isFinite(v) ? '—' : v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %');
+const ptd = (v) => (v === null || v === undefined || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' pt');
+const val = (cle, v) => (cle === 'txr' ? tx(v) : cle === 'rexpct' ? p1(v) : k(v));
+const dlt = (cle, v) => (cle === 'txr' ? txd(v) : cle === 'rexpct' ? ptd(v) : kd(v));
 // Hausse de masse salariale : défavorable ; hausse de CA, TXR, EBE : favorable
 const couleur = (cle, d) => (d === null || d === undefined || Math.abs(d) < 1e-9 ? 'var(--ink65)' : ((cle === 'ms' ? -d : d) > 0 ? 'var(--green, #2e7d6f)' : 'var(--orange, #c45300)'));
 
@@ -33,6 +36,7 @@ export default function EvolutionScreen() {
   // Calcul juste après l'affichage (la page ne reste pas figée) ; calculs partagés via avecCacheMoteur
   const [ev, setEv] = useState(null);
   const [methode, setMethode] = useState(null);
+  const t = useTri();
   useEffect(() => {
     setEv(null);
     if (!st.map) return undefined;
@@ -63,8 +67,8 @@ export default function EvolutionScreen() {
           const r = ev.reseau[cle];
           return (
             <div key={cle} className="kpi" data-testid={'evol-kpi-' + cle}>
-              <div className="label">{lib} {cle === 'txr' ? '(moyenne réseau)' : '(total réseau)'}{info(cle, lib)}</div>
-              <div className="value" style={{ color: couleur(cle, r.delta) }}>{pc(r.pct)}</div>
+              <div className="label">{lib} {cle === 'txr' ? '(moyenne réseau)' : cle === 'rexpct' ? '(réseau)' : '(total réseau)'}{info(cle, lib)}</div>
+              <div className="value" style={{ color: couleur(cle, r.delta) }}>{cle === 'rexpct' ? ptd(r.delta) : pc(r.pct)}</div>
               <div className="note">{val(cle, r.v26)} → {val(cle, r.v27)} · {dlt(cle, r.delta)}</div>
               <div className="note">Moyenne par agence : {dlt(cle, r.deltaMoyen)} · {pc(r.pctMoyen)} ({r.n} agences)</div>
             </div>
@@ -89,11 +93,11 @@ export default function EvolutionScreen() {
       <div style={{ overflowX: 'auto' }}>
         <table style={{ borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
           <thead>
-            <tr><th style={{ ...td, textAlign: 'left' }} rowSpan={2}>Agence</th>{inds.map((i) => <th key={i.cle} colSpan={4} style={{ ...td, textAlign: 'center', borderLeft: '1px solid var(--border)' }}>{i.lib}{info(i.cle, i.lib)}</th>)}</tr>
-            <tr>{inds.map((i) => ['2026', '2027', 'Écart', '%'].map((h, j) => <th key={i.cle + h} style={{ ...td, borderLeft: j ? undefined : '1px solid var(--border)', color: 'var(--ink65)', fontWeight: 400 }}>{h}</th>))}</tr>
+            <tr><ThTri t={t} cle="nom" texte style={{ ...td, textAlign: 'left' }} rowSpan={2}>Agence</ThTri>{inds.map((i) => <th key={i.cle} colSpan={4} style={{ ...td, textAlign: 'center', borderLeft: '1px solid var(--border)' }}>{i.lib}{info(i.cle, i.lib)}</th>)}</tr>
+            <tr>{inds.map((i) => [['v26', '2026'], ['v27', '2027'], ['delta', 'Écart'], ['pct', '%']].map(([c, h], j) => <ThTri t={t} key={i.cle + h} cle={i.cle + '.' + c} style={{ ...td, borderLeft: j ? undefined : '1px solid var(--border)', color: 'var(--ink65)', fontWeight: 400 }}>{h}</ThTri>))}</tr>
           </thead>
           <tbody>
-            {ev.lignes.map((l) => (
+            {t.trier(ev.lignes, (l, c) => { if (c === 'nom') return l.nom; if (l.vide) return null; const [i, f] = c.split('.'); return l[i] ? l[i][f] : null; }).map((l) => (
               <tr key={l.nom} data-testid={'evol-' + l.nom} style={{ borderTop: '1px solid var(--border)' }}>
                 <td style={{ ...td, textAlign: 'left' }}><b>{l.nom}</b>{l.vide ? <span style={{ color: 'var(--ink65)' }}> · {l.statut}</span> : null}</td>
                 {l.vide ? <td colSpan={inds.length * 4} /> : inds.map((i) => {

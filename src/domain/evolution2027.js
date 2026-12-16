@@ -13,8 +13,11 @@ export const INDICATEURS_EVOLUTION = [
   { cle: 'ca', lib: "Chiffre d'affaires", fmt: 'eur' },
   { cle: 'ms', lib: 'Masse salariale', fmt: 'eur' },
   { cle: 'txr', lib: 'TXR', fmt: 'txr' },
-  { cle: 'ebe', lib: 'EBE', fmt: 'eur' }
+  { cle: 'ebe', lib: 'EBE', fmt: 'eur' },
+  { cle: 'rex', lib: "Résultat d'exploitation", fmt: 'eur' },
+  { cle: 'rexpct', lib: 'Résultat d\'exploitation / CA', fmt: 'pct' }
 ];
+const REX = "RESULTAT D'EXPLOITATION";
 
 function ebe2026(r) {
   if (!r || !r.reel) return { val: null, provisoire: false };
@@ -47,7 +50,12 @@ function evolutionReseauCalc(map, reperes, ops) {
     v.ms = { v26: ms26 ? ms26.val : null, v27: ann(a, 'Charges de personnel'), provisoire: !!(ms26 && ms26.manquants) };
     v.txr = { v26: +a.histTXR2026 > 0 ? +a.histTXR2026 : (+a.histTXR > 0 ? +a.histTXR : null), v27: txrEffectif(a) || null };
     v.ebe = { v26: e26.val, v27: ann(a, EBE), provisoire: e26.provisoire };
+    // Résultat d'exploitation (déc. 2026) : atterrissage = réalisé des mois clos + estimation du CG, à défaut budget 2026
+    const rx26 = r && r.reel ? atterrissage2026(r, 'rex') : null, rx27 = ann(a, REX);
+    v.rex = { v26: rx26 ? rx26.val : null, v27: rx27, provisoire: !!(rx26 && rx26.manquants) };
+    v.rexpct = { v26: rx26 && v.ca.v26 ? rx26.val / v.ca.v26 * 100 : null, v27: ca27 ? rx27 / ca27 * 100 : null, provisoire: v.rex.provisoire };
     Object.keys(v).forEach((k) => Object.assign(v[k], ecart(v[k].v26, v[k].v27)));
+    v.rexpct.pct = null; // écart d'un ratio : en points (delta), pas en %
     lignes.push({ nom, statut: statutLabel(b.statut), ...v });
   });
   // Réseau : total (CA, MS, EBE) ou moyenne pondérée (TXR, par le CA 2027), et moyenne simple des écarts par agence
@@ -56,7 +64,11 @@ function evolutionReseauCalc(map, reperes, ops) {
   INDICATEURS_EVOLUTION.forEach(({ cle }) => {
     const ok = pleines.filter((l) => l[cle].v26 !== null && l[cle].v27 !== null);
     let v26, v27;
-    if (cle === 'txr') {
+    if (cle === 'rexpct') {
+      const c26 = ok.reduce((s, l) => s + (l.ca.v26 || 0), 0), c27 = ok.reduce((s, l) => s + (l.ca.v27 || 0), 0);
+      v26 = c26 ? ok.reduce((s, l) => s + (l.rex.v26 || 0), 0) / c26 * 100 : null;
+      v27 = c27 ? ok.reduce((s, l) => s + (l.rex.v27 || 0), 0) / c27 * 100 : null;
+    } else if (cle === 'txr') {
       const p = ok.reduce((s, l) => s + (l.ca.v27 || 0), 0);
       v26 = p ? ok.reduce((s, l) => s + l.txr.v26 * (l.ca.v27 || 0), 0) / p : null;
       v27 = p ? ok.reduce((s, l) => s + l.txr.v27 * (l.ca.v27 || 0), 0) / p : null;
@@ -66,6 +78,7 @@ function evolutionReseauCalc(map, reperes, ops) {
     res[cle] = { v26: ok.length ? v26 : null, v27: ok.length ? v27 : null, ...ecart(ok.length ? v26 : null, ok.length ? v27 : null), n: ok.length,
       deltaMoyen: deltas.length ? deltas.reduce((s, x) => s + x, 0) / deltas.length : null,
       pctMoyen: pcts.length ? pcts.reduce((s, x) => s + x, 0) / pcts.length : null };
+    if (cle === 'rexpct') { res[cle].pct = null; res[cle].pctMoyen = null; }
   });
   // Nombre de mois clos le plus fréquent dans les tableaux de bord (affiché dans la méthode de calcul)
   const mc = Object.keys(clos).sort((x, y) => clos[y] - clos[x])[0];
@@ -94,5 +107,15 @@ export const METHODES_EVOLUTION = {
     v27: "Excédent brut d'exploitation du compte de résultat 2027 de l'agence (avant amortissements, résultat financier et exceptionnel).",
     sens: "Une hausse est favorable (vert)."
   }
+};
+METHODES_EVOLUTION.rex = {
+  v26: "Atterrissage 2026 du résultat d'exploitation : réalisé des mois clos (tableau de bord), puis l'estimation du contrôle de gestion pour les mois restants, à défaut le budget 2026 (*).",
+  v27: "Ligne « Résultat d'exploitation » du compte de résultat 2027 de l'agence : EBE, moins dotations aux amortissements et autres charges, plus reprises et autres produits.",
+  sens: "Une hausse est favorable (vert)."
+};
+METHODES_EVOLUTION.rexpct = {
+  v26: "Résultat d'exploitation 2026 (atterrissage) ÷ CA 2026 (atterrissage).",
+  v27: "Résultat d'exploitation 2027 ÷ CA 2027 du budget.",
+  sens: "L'écart est en points de CA (pas de % d'un %). Ligne Réseau : total des résultats ÷ total des CA. Une hausse est favorable (vert)."
 };
 export const METHODE_COMMUNE = "Écart = 2027 − 2026. % = écart ÷ 2026. Ligne Réseau : total des agences qui ont les deux années (moyenne pondérée pour le TXR). « Moyenne par agence » : moyenne simple des écarts de chaque agence, pour voir la tendance sans l'effet des plus grosses agences.";

@@ -1,4 +1,5 @@
 import { estDetailSIG, libLigneSIG, avecCacheMoteur } from '../../domain/calculations.js';
+import { useTri, ThTri } from '../Tri.jsx';
 import StatutConsultable from '../StatutConsultable.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { consolideReseau, feuilleConsolide, msCaParMois } from '../../domain/consolideSIG.js';
@@ -72,6 +73,8 @@ export default function ConsolidationScreen() {
   // Masse salariale / CA par agence et par mois
   // Compte de résultat consolidé et MS/CA par mois : calculés ensemble (calculs partagés), juste après l'affichage
   // de la page pour qu'elle ne reste pas figée pendant le calcul.
+  const tSt = useTri();
+  const tMs = useTri();
   const [calc, setCalc] = useState(null);
   useEffect(() => {
     setCalc(null);
@@ -161,13 +164,13 @@ export default function ConsolidationScreen() {
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
             <tr>
-              {['Agence', 'Statut', 'Avancement', 'CA budgété', 'Capacité max', 'Taux charge', 'HS estimées', 'CP à répartir', 'Alertes', 'Mis à jour'].map((h, i) => (
-                <th key={i} title={h === 'Avancement' ? 'Avancement du REX : objectif, références CA, équipe, absentéisme, mois validés. Survolez pour le détail.' : undefined} style={{ textAlign: i >= 3 && i <= 7 ? 'right' : 'left', padding: '6px 8px' }}>{h}</th>
+              {[['nom', 'Agence', 1], ['statut', 'Statut', 1], ['av', 'Avancement', 0], ['caB', 'CA budgété', 0], ['caMax', 'Capacité max', 0], ['txCharge', 'Taux charge', 0], ['hsAnn', 'HS estimées', 0], ['cpEcart', 'CP à répartir', 0], ['alertes', 'Alertes', 0], ['maj', 'Mis à jour', 0]].map(([cle, h, texte], i) => (
+                <ThTri t={tSt} key={cle} cle={cle} texte={!!texte} title={h === 'Avancement' ? 'Avancement du REX : objectif, références CA, équipe, absentéisme, mois validés. Survolez pour le détail.' : undefined} style={{ textAlign: i >= 3 && i <= 7 ? 'right' : 'left', padding: '6px 8px' }}>{h}</ThTri>
               ))}
             </tr>
           </thead>
           <tbody>
-            {c.rows.map((r) => {
+            {tSt.trier(c.rows, (r, k) => { if (k === 'nom') return r.nom; if (!r.present) return null; if (k === 'av') return r.av ? (r.av.pct !== undefined ? r.av.pct : r.av.score) : null; if (k === 'alertes') return r.alertes.length; if (k === 'maj') { const d = /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(r.dateStr || ''); return d ? +(String(d[3] || '2026').padStart(4, '20') + d[2].padStart(2, '0') + d[1].padStart(2, '0')) : null; } if (k === 'cpEcart') return r.cpGen > 0 ? r.cpEcart : null; const v = r[k]; return typeof v === 'number' && v <= 0 && k !== 'txCharge' ? null : v; }).map((r) => {
               if (!r.present) {
                 return (
                   <tr key={r.nom}>
@@ -258,9 +261,9 @@ export default function ConsolidationScreen() {
           <div style={{ padding: '4px 14px 14px', overflowX: 'auto' }}>
             <p className="hint" style={{ fontSize: 12, margin: '6px 0 8px' }}>Charges de personnel (quotes-parts comprises) ÷ CA du mois. En orange, les mois à plus de 3 points au-dessus de la moyenne annuelle de l'agence.</p>
             <table style={{ borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
-              <thead><tr><th style={{ textAlign: 'left', padding: '4px 6px' }}>Agence</th>{MOIS_COURTS.map((mm) => <th key={mm} style={{ padding: '4px 6px', textAlign: 'right' }}>{mm}</th>)}<th style={{ padding: '4px 6px', textAlign: 'right' }}>Année</th></tr></thead>
+              <thead><tr><ThTri t={tMs} cle="nom" texte style={{ textAlign: 'left', padding: '4px 6px' }}>Agence</ThTri>{MOIS_COURTS.map((mm, m) => <ThTri t={tMs} key={mm} cle={'m' + m} style={{ padding: '4px 6px', textAlign: 'right' }}>{mm}</ThTri>)}<ThTri t={tMs} cle="an" style={{ padding: '4px 6px', textAlign: 'right' }}>Année</ThTri></tr></thead>
               <tbody>
-                {msMois.lignes.map((l) => (
+                {tMs.trier(msMois.lignes, (l, k) => (k === 'nom' ? l.nom : k === 'an' ? l.an.pct : l.pct[+k.slice(1)])).map((l) => (
                   <tr key={l.nom} data-testid={'ms-mois-' + l.nom} style={{ borderTop: '1px solid var(--border)' }}>
                     <td style={{ padding: '4px 6px' }}><b>{l.nom}</b></td>
                     {l.pct.map((v, m) => <td key={m} className="num" style={{ padding: '4px 6px', textAlign: 'right', color: v !== null && l.an.pct !== null && v > l.an.pct + 3 ? 'var(--orange, #c45300)' : undefined }}>{v === null ? '—' : pct(v)}</td>)}

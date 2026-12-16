@@ -6,6 +6,7 @@ import { statutLabel } from '../../config/statut.js';
 import { STRUCTURES } from '../../domain/calculations.js';
 import { entiteDepuisBudget } from '../../domain/consolideSIG.js';
 import { auteursBudget, ECRANS_AUTEURS } from '../../domain/auteursBudget.js';
+import { useTri, ThTri } from '../Tri.jsx';
 
 const p0 = (v) => Math.round(v) + ' %';
 
@@ -22,6 +23,7 @@ export default function AuteursScreen() {
       return { nom, statut: b ? statutLabel(b.statut) : 'non commencé', au: a ? auteursBudget(a) : null };
     }).sort((x, y) => ((y.au ? y.au.pctDR : -1) - (x.au ? x.au.pctDR : -1)) || x.nom.localeCompare(y.nom));
   }, [st.map, societe]);
+  const t = useTri();
   if (st.loading) return <div className="card"><p className="hint">Chargement des budgets…</p></div>;
   if (st.error) return <div className="card"><p className="hint">Erreur : {st.error}</p></div>;
   const tot = lignes.reduce((s, l) => { if (l.au) { s.t += l.au.total; s.d += l.au.dr; } return s; }, { t: 0, d: 0 });
@@ -42,12 +44,12 @@ export default function AuteursScreen() {
       <div style={{ overflowX: 'auto' }}>
         <table style={{ borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
           <thead><tr>
-            <th style={{ ...td, textAlign: 'left' }}>Agence</th><th style={{ ...td, textAlign: 'left' }}>Statut</th>
-            <th style={{ ...td, minWidth: 180, textAlign: 'left' }}>REX / DR</th><th style={td}>REX</th><th style={td}>DR</th>
-            {ECRANS_AUTEURS.map((e) => <th key={e.cle} style={td} title="Part saisie par le DR sur cet écran">{e.lib} (DR)</th>)}
+            <ThTri t={t} cle="nom" texte style={{ ...td, textAlign: 'left' }}>Agence</ThTri><ThTri t={t} cle="statut" texte style={{ ...td, textAlign: 'left' }}>Statut</ThTri>
+            <ThTri t={t} cle="dr" style={{ ...td, minWidth: 180, textAlign: 'left' }}>REX / DR</ThTri><ThTri t={t} cle="rex" style={td}>REX</ThTri><ThTri t={t} cle="dr2" style={td}>DR</ThTri>
+            {ECRANS_AUTEURS.map((e) => <ThTri t={t} key={e.cle} cle={'e.' + e.cle} style={td} title="Part saisie par le DR sur cet écran">{e.lib} (DR)</ThTri>)}
           </tr></thead>
           <tbody>
-            {lignes.map((l) => (
+            {t.trier(lignes, (l, k) => { if (k === 'nom') return l.nom; if (k === 'statut') return l.statut; if (!l.au || !l.au.total) return null; if (k === 'rex') return l.au.pctREX; if (k === 'dr' || k === 'dr2') return l.au.pctDR; const e = l.au.ecrans.find((x) => 'e.' + x.cle === k); return e && e.total ? e.pctDR : null; }).map((l) => (
               <tr key={l.nom} data-testid={'auteurs-' + l.nom} style={{ borderTop: '1px solid var(--border)' }}>
                 <td style={{ ...td, textAlign: 'left' }}><b>{l.nom}</b></td>
                 <td style={{ ...td, textAlign: 'left', color: 'var(--ink65)' }}>{l.statut}</td>

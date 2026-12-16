@@ -42,18 +42,18 @@ function totalRatio(row) {
   return ca ? ms / ca * 100 : null;
 }
 
-export default function Comparaisons({ a, r: r0, reseau }) {
+export default function Comparaisons({ a, r: r0, reseau, complet = false }) {
   if (!r0 && !reseau) return null;
   const r = completerAtterrissageCA(r0, a && a.histCA);
   const at = (cle) => (anneeRep(r, 2026) ? atterrissage2026(r, cle).val : null);
   const an25 = (cle) => annuel2025(r, cle);
   const ca25 = an25('ca'), ca26 = at('ca');
-  const lignes = comparaisonsLignes(a, r, reseau);
+  const lignes = comparaisonsLignes(a, r, reseau, complet);
   const nb = reseau && reseau.nbAgences;
   return (
     <div data-testid="comparaisons" className="sv-carte">
       <div style={{ fontSize: 12, color: 'var(--ink65)', marginBottom: 10 }}>
-        Pour situer votre budget, sans valeur imposée : réalisé 2025, atterrissage 2026 (réalisé des mois clos + estimation du contrôle de gestion), budget 2027{nb ? <> et moyenne des {nb} agences du réseau (pondérée par le CA)</> : null}.
+        {complet ? <b>Compte de résultat complet du tableau de bord, jusqu'au résultat net. </b> : null}Pour situer votre budget, sans valeur imposée : réalisé 2025, atterrissage 2026 (réalisé des mois clos + estimation du contrôle de gestion), budget 2027{nb ? <> et moyenne des {nb} agences du réseau (pondérée par le CA)</> : null}.
       </div>
       {r && (ca25 !== null || ca26 !== null) ? (
         <div style={{ overflowX: 'auto', marginBottom: 12 }}>
@@ -81,7 +81,7 @@ export default function Comparaisons({ a, r: r0, reseau }) {
           </thead>
           <tbody>
             {lignes.map((l) => (
-              <tr key={l.label} data-testid="comparaison-ligne" style={{ borderTop: '1px solid var(--border)', fontWeight: /^[A-Z' ]+$/.test(l.label) || l.label === 'Charges de personnel' || l.label === 'Autres Achats et charges externes' ? 700 : 400 }}>
+              <tr key={l.label} data-testid="comparaison-ligne" style={{ borderTop: '1px solid var(--border)', fontWeight: /^[A-Z' ]+$/.test(l.label) || l.label === "Chiffre d'affaires" || l.label === 'Charges de personnel' || l.label === 'Autres Achats et charges externes' ? 700 : 400 }}>
                 <td style={{ ...cel, textAlign: 'left' }}>{l.label === 'Autres Achats et charges externes' ? 'Charges externes (total)' : libLigneSIG(l.label)}</td>
                 <td className="num" style={cel}>{p1(l.r2025)}</td><td className="num" style={cel}>{p1(l.r2026)}</td><td className="num" style={cel}>{p1(l.r2027)}</td>
                 <td className="num" style={{ ...cel, color: 'var(--ink65)' }}>{l.r2027 !== null && l.r2026 !== null ? ecart(l.r2027 - l.r2026) + ' pt' : '—'}</td>

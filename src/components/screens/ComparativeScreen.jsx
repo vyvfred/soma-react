@@ -4,6 +4,7 @@ import { loadNetworkBudgets } from '../../lib/budgetApi.js';
 import { agencesOps } from '../../config/agences.js';
 import { statutLabel } from '../../config/statut.js';
 import { computeComparative } from '../../domain/comparative.js';
+import { useTri, ThTri } from '../Tri.jsx';
 
 function Kpi({ label, value, note }) {
   return (
@@ -34,6 +35,7 @@ function Cell({ val, median, unit, higherIsBad }) {
 export default function ComparativeScreen() {
   const [state, setState] = useState({ loading: true, error: null, map: null });
   const [k, setK] = useState(0);
+  const t = useTri();
 
   useEffect(() => {
     let active = true;
@@ -83,19 +85,21 @@ export default function ComparativeScreen() {
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
-            <tr>
-              <th style={{ textAlign: 'left', padding: '6px 8px' }}>Agence</th>
-              <th style={{ padding: '6px 8px' }}>Zone</th>
-              <th style={{ padding: '6px 8px' }}>Statut</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }} title="TXR moyen réalisé 2026">TXR 2026</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }} title="Taux absentéisme cible">Absent.</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }} title="Coût horaire moyen agence">Coût h.</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }} title="ETP roulants">ETP</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }} title="Taux HS / capacité max budgétée">HS/CA</th>
+            <tr style={{ borderBottom: '1px solid var(--border)' }}>
+              <ThTri t={t} cle="nom" texte style={{ textAlign: 'left', padding: '6px 8px' }}>Agence</ThTri>
+              <ThTri t={t} cle="zone" texte style={{ padding: '6px 8px' }}>Zone</ThTri>
+              <ThTri t={t} cle="statut" texte style={{ padding: '6px 8px' }}>Statut</ThTri>
+              <ThTri t={t} cle="txr" style={{ textAlign: 'right', padding: '6px 8px' }} title="TXR moyen réalisé 2026">TXR 2026</ThTri>
+              <ThTri t={t} cle="mal" style={{ textAlign: 'right', padding: '6px 8px' }} title="Taux absentéisme cible">Absent.</ThTri>
+              <ThTri t={t} cle="ch" style={{ textAlign: 'right', padding: '6px 8px' }} title="Coût horaire moyen agence">Coût h.</ThTri>
+              <ThTri t={t} cle="etp" style={{ textAlign: 'right', padding: '6px 8px' }} title="ETP roulants">ETP</ThTri>
+              <ThTri t={t} cle="tauxHS" style={{ textAlign: 'right', padding: '6px 8px' }} title="Taux HS / capacité max budgétée">HS/CA</ThTri>
+              <ThTri t={t} cle="rexV" style={{ textAlign: 'right', padding: '6px 8px' }} title="Résultat d'exploitation du budget 2027">REX 2027</ThTri>
+              <ThTri t={t} cle="rexPct" style={{ textAlign: 'right', padding: '6px 8px' }} title="Résultat d'exploitation 2027 en % du CA 2027">REX/CA</ThTri>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {t.trier(rows, (r, c) => r[c]).map((r) => {
               const st = r.statut === '—' ? 'brouillon' : r.statut;
               return (
                 <tr key={r.nom}>
@@ -107,11 +111,20 @@ export default function ComparativeScreen() {
                   <Cell val={r.ch} median={medians.ch} unit=" €/h" higherIsBad={true} />
                   <Cell val={r.etp} median={medians.etp} unit="" higherIsBad={false} />
                   <Cell val={r.tauxHS} median={medians.tauxHS} unit=" %" higherIsBad={true} />
+                  <td className="num" style={{ textAlign: 'right', padding: '4px 8px', color: r.rexV < 0 ? 'var(--orange, #c45300)' : undefined }}>{r.rexV === null ? '—' : Math.round(r.rexV / 1000).toLocaleString('fr-FR') + ' k€'}</td>
+                  <td className="num" style={{ textAlign: 'right', padding: '4px 8px', color: r.rexPct < 0 ? 'var(--orange, #c45300)' : undefined }}>{r.rexPct === null ? '—' : (Math.round(r.rexPct * 10) / 10).toLocaleString('fr-FR') + ' %'}</td>
                 </tr>
               );
             })}
           </tbody>
+          {(() => { const av = rows.filter((r) => r.rexV !== null); const rv = av.reduce((x, r) => x + r.rexV, 0), ca = av.reduce((x, r) => x + (r.ca27 || 0), 0); return av.length ? (
+            <tfoot><tr data-testid="comparative-total" style={{ borderTop: '2px solid var(--border)', fontWeight: 700 }}>
+              <td style={{ padding: '4px 8px' }} colSpan={8}>Réseau ({av.length} budgets)</td>
+              <td className="num" style={{ textAlign: 'right', padding: '4px 8px' }}>{Math.round(rv / 1000).toLocaleString('fr-FR')} k€</td>
+              <td className="num" style={{ textAlign: 'right', padding: '4px 8px' }}>{ca ? (Math.round(rv / ca * 1000) / 10).toLocaleString('fr-FR') + ' %' : '—'}</td>
+            </tr></tfoot>) : null; })()}
         </table>
+        <p className="hint" style={{ fontSize: 11, marginTop: 6 }}>Touchez un en-tête pour trier : ▼ du plus élevé au plus faible, ▲ l'inverse.</p>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
-import { partRoulant, estRoulantPart, txrEffectif } from './calculations.js';
+import { partRoulant, estRoulantPart, txrEffectif, ann, monthCA, avecCacheMoteur } from './calculations.js';
+import { entite } from './consolideSIG.js';
 import { capaciteHorsHS } from './graphiques.js';
 // Comparaison inter-agences — logique pure extraite de renderComparative().
 // Prend la map réseau { agence: { statut, data } } et la liste des agences
@@ -14,6 +15,9 @@ function median(arr, fn) {
 }
 
 export function computeComparative(map, ops) {
+  return avecCacheMoteur(() => computeComparativeCalc(map, ops));
+}
+function computeComparativeCalc(map, ops) {
   const rows = ops.map((ag) => {
     const d = map[ag.nom] ? map[ag.nom].data : {};
     const statut = map[ag.nom] ? map[ag.nom].statut : '—';
@@ -38,7 +42,19 @@ export function computeComparative(map, ops) {
       tauxHS = caMax > 0 ? Math.round(Math.max(0, (caB - caMax) / caMax * 100)) : null;
     }
 
-    return { nom: ag.nom, zone: ag.zone, txr, mal, ch, etp, tauxHS, statut, hasData: !!(txr || mal || ch || etp) };
+    // Résultat d'exploitation du budget 2027, en valeur et en % du CA (déc. 2026)
+    let rexV = null, rexPct = null, ca27 = null;
+    if (map[ag.nom] && map[ag.nom].data) {
+      try {
+        const a = entite(ag.nom, map[ag.nom].data);
+        if (a && a.cal && a.cal.length) {
+          ca27 = 0; for (let m = 0; m < 12; m++) ca27 += monthCA(a, m);
+          rexV = ann(a, "RESULTAT D'EXPLOITATION");
+          rexPct = ca27 ? rexV / ca27 * 100 : null;
+        }
+      } catch (e) { rexV = null; }
+    }
+    return { nom: ag.nom, zone: ag.zone, txr, mal, ch, etp, tauxHS, statut, rexV, rexPct, ca27, hasData: !!(txr || mal || ch || etp) };
   });
 
   const withData = rows.filter((r) => r.hasData);

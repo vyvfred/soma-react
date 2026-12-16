@@ -88,9 +88,11 @@ function ratioMoisRep(row,cleNum,m){
 }
 // Lignes du compte de résultat comparées en % du CA dans la Synthèse
 const LIGNES_COMPARAISON=['Carburant','Crédit bail et location véhicules','Entretiens véhicules - batîment','Location immobilières et charges locatives','Assurance','Péages','Honoraires et prestations de services','Matériels ambulances','Autres Achats et charges externes','Impôts, taxes et versements assimilés','Charges de personnel',"EXCEDENT BRUT D'EXPLOITATION",'Dotations amortissements et provisions',"RESULTAT D'EXPLOITATION"];
-function comparaisonsLignes(a,r,reseau){
+// Compte de résultat complet du tableau de bord, du CA au résultat net (vue Direction et valideurs, déc. 2026)
+const LIGNES_TDB=["Chiffre d'affaires","Achats Matières premières et sous traitance","Variations stock marchandises et autres approvisionnements","MARGE BRUTE GLOBALE","Electricité - eau - chauffage","Matériels ambulances","Carburant","Entretiens petits équipements","Fourniture bureau - vêtements","Sous traitance","Crédit bail et location véhicules","Location téléphonie - informatique - mobilité","Location immobilières et charges locatives","Entretiens véhicules - batîment","Maintenance informatique","Assurance","Formation - documentation","Honoraires et prestations de services","Publicité - cadeaux","Frais de déplacement - missions réceptions","Péages","Affranchissement","Téléphonie - internet","Frais bancaires et cotisations","Autres Achats et charges externes","VALEUR AJOUTEE","Subventions d'exploitation","Impôts, taxes et versements assimilés","Charges de personnel","EXCEDENT BRUT D'EXPLOITATION","Reprises s/ charges et transferts","Autres produits","Dotations amortissements et provisions","Autres charges","RESULTAT D'EXPLOITATION","Produits financiers","Charges financières","RESULTAT FINANCIER","RESULTAT COURANT AVANT IMPOT","Produits exceptionnels","Charges exceptionnelles","RESULTAT EXCEPTIONNEL","RESULTAT NET"];
+function comparaisonsLignes(a,r,reseau,complet){
   let ca27=budget2027Rep(a,'ca');
-  return LIGNES_COMPARAISON.map(function(l){
+  return (complet?LIGNES_TDB:LIGNES_COMPARAISON).map(function(l){
     return {label:l,r2025:ratioLigneRep(anneeRep(r,2025),l),r2026:ratioLigneRep(anneeRep(r,2026),l),r2027:ca27?ann(a,l)/ca27*100:null,
       res2025:ratioLigneRep(anneeRep(reseau,2025),l),res2026:ratioLigneRep(anneeRep(reseau,2026),l)};
   });
@@ -164,4 +166,4 @@ function reperesAgence(a,r){
   let ordre={alerte:0,attention:1,info:2};al.sort(function(x,y){return ordre[x.niveau]-ordre[y.niveau];});
   return {lignes:lignes,ratios:ratios,fiabilite:fiab,alertes:al,moisClos:mc};
 }
-export { completerAtterrissageCA, AGENCE_RESEAU, agregerReseau, anneeRep, ratioLigneRep, ratioMoisRep, LIGNES_COMPARAISON, comparaisonsLignes, INDICATEURS_REPERES, SEUILS_REPERES, valRep, agenceDuTDB, lireTableauDeBord, serieRep, estimRep, atterrissage2026, annuel2025, budget2027Rep, reperesAgence };
+export { LIGNES_TDB, completerAtterrissageCA, AGENCE_RESEAU, agregerReseau, anneeRep, ratioLigneRep, ratioMoisRep, LIGNES_COMPARAISON, comparaisonsLignes, INDICATEURS_REPERES, SEUILS_REPERES, valRep, agenceDuTDB, lireTableauDeBord, serieRep, estimRep, atterrissage2026, annuel2025, budget2027Rep, reperesAgence };

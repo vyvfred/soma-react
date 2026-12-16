@@ -121,7 +121,7 @@ export default function SyntheseScreen() {
 
       <details className="sv-section" open={valideur || role === 'cg' || role === 'df'}>
         <summary>Comparaisons par poste</summary>
-        <Comparaisons a={a} r={rep.r} reseau={rep.reseau} />
+        <Comparaisons a={a} r={rep.r} reseau={rep.reseau} complet={role !== 'rex'} />
       </details>
 
       {struct ? null : (
