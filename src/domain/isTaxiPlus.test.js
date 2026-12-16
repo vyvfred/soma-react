@@ -33,3 +33,16 @@ describe('Impôt sur les sociétés calculé — Taxi Plus', () => {
     expect(amount(s, 'Impôt sur les sociétés', 0)).toBe(100);
   });
 });
+
+describe('Affichage de la ligne d\'impôt (écrans Prévisionnel, Synthèse, Contrôle)', () => {
+  it('la ligne affichée est l\'impôt calculé, et net = RCAI + exceptionnel − impôt', async () => {
+    const { montant, annuel } = await import('./memoSIG.js');
+    const a = agence('TAXI PLUS');
+    for (let m = 0; m < 12; m++) {
+      const is = montant(a, 'Impôt sur les sociétés', m);
+      expect(is).toBeCloseTo(amount(a, 'Impôt sur les sociétés', m), 6);
+      expect(montant(a, 'RESULTAT NET', m)).toBeCloseTo(montant(a, 'RESULTAT COURANT AVANT IMPOT', m) + montant(a, 'RESULTAT EXCEPTIONNEL', m) - is, 6);
+    }
+    expect(annuel(a, 'Impôt sur les sociétés')).not.toBe(0);
+  });
+});

@@ -1,4 +1,4 @@
-import { M, T, sig, manual, avecCacheMoteur, vueExploitation } from './calculations.js';
+import { M, T, sig, manual, amount, avecCacheMoteur, vueExploitation } from './calculations.js';
 
 // Résultats mensuels du SIG mémorisés par budget (nov. 2026, lenteurs sur les grandes agences).
 // Dans React, chaque modification produit un NOUVEL objet budget : la mémoire, indexée sur l'objet
@@ -14,6 +14,8 @@ export function sigsDe(a) {
 const SOUS_TOTAUX = new Set(T.filter((r) => r.type === 'subtotal').map((r) => r.label).concat(["Chiffre d'affaires", 'Charges de personnel']));
 export function montant(a, l, m) {
   if (SOUS_TOTAUX.has(l)) return sigsDe(a)[m][l] || 0;
+  // Impôt calculé (Taxi Plus) : la ligne affiche le montant calculé, pas une saisie (déc. 2026)
+  if (l === 'Impôt sur les sociétés') return amount(a, l, m);
   return manual(a, l, m);
 }
 export function annuel(a, l) {
