@@ -43,3 +43,25 @@ it('tout le réseau : valeurs actuelles, saisie, enregistrement de toutes les ve
   expect(d.versions.v1.rex[P].annual).toBe(48000); expect(d.versions.v2.rex[P].annual).toBe(48000);
   expect(window.confirm.mock.calls[0][0]).toMatch(/LAVAL/);
 });
+
+it('mois par mois : cases pré-remplies, seules les lignes modifiées sont enregistrées, en mensuel', async () => {
+  cleanup(); ecrits.length = 0; vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const q = render(<ChargeReseauCard />);
+  fireEvent.click(q.getByTestId('charge-reseau-mode-mois'));
+  fireEvent.change(q.getByTestId('charge-reseau-poste'), { target: { value: P } });
+  await waitFor(() => q.getByTestId('charge-reseau-mois'));
+  const c = (nom, m) => q.getByTestId('charge-reseau-mois-' + nom + '-' + m);
+  expect(c('LAVAL', 0).value).toBe(String(Math.round(40000 / 12 * 100) / 100));
+  expect(q.getByTestId('charge-reseau-TOURS').textContent).toMatch(/saisi par le REX/);
+  expect(q.getByTestId('charge-reseau-enregistrer').disabled).toBe(true); // rien de changé
+  fireEvent.change(c('LAVAL', 2), { target: { value: '5000' } });
+  fireEvent.change(c('LAVAL', 11), { target: { value: '0' } });
+  expect(q.getByTestId('charge-reseau-LAVAL').textContent).toMatch(/38\u202f333|38 333/); // 40000 + (5000 − 3333,33) − 3333,33
+  fireEvent.click(q.getByTestId('charge-reseau-enregistrer'));
+  await waitFor(() => expect(ecrits.length).toBe(1));
+  expect(ecrits[0].noms).toEqual(['LAVAL']);
+  const l = ecrits[0].lignes.LAVAL[P];
+  expect(l.mode).toBe('month'); expect(l.values[2]).toBe(5000); expect(l.values[11]).toBe(0); expect(l.values[0]).toBeCloseTo(3333.33, 2);
+  const d = ecrits[0].appliquer(budget('soumis', { mode: 'annual', annual: 40000, allocationKey: 'monthly12' }).data, ecrits[0].lignes.LAVAL).data;
+  expect(d.versions.v1.rex[P].values[2]).toBe(5000); expect(d.versions.v2.rex[P].mode).toBe('month');
+});
