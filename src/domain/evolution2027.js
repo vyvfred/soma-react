@@ -9,6 +9,8 @@ import { statutLabel } from '../config/statut.js';
 
 const EBE = "EXCEDENT BRUT D'EXPLOITATION";
 
+// Vue « Essentiel » par défaut pour la direction : CA, masse salariale, résultat d'exploitation
+export const ESSENTIEL_EVOLUTION = ['ca', 'ms', 'rex'];
 export const INDICATEURS_EVOLUTION = [
   { cle: 'ca', lib: "Chiffre d'affaires", fmt: 'eur' },
   { cle: 'ms', lib: 'Masse salariale', fmt: 'eur' },
@@ -27,8 +29,9 @@ function ebe2026(r) {
   return { val: t, provisoire: mc < 12 };
 }
 
+// % d'évolution seulement sur une base 2026 positive : sur un résultat négatif ou nul, un % ne veut rien dire (déc. 2026)
 const ecart = (v26, v27) => (v26 === null || v26 === undefined || v27 === null || v27 === undefined) ? { delta: null, pct: null }
-  : { delta: v27 - v26, pct: v26 ? (v27 - v26) / Math.abs(v26) * 100 : null };
+  : { delta: v27 - v26, pct: v26 > 0 ? (v27 - v26) / v26 * 100 : null };
 
 // map : budgets du réseau { nom: { statut, data } } ; reperes : { nom: ligne du tableau de bord } ; ops : [{ nom }]
 export function evolutionReseau(map, reperes, ops) {
@@ -118,4 +121,4 @@ METHODES_EVOLUTION.rexpct = {
   v27: "Résultat d'exploitation 2027 ÷ CA 2027 du budget.",
   sens: "L'écart est en points de CA (pas de % d'un %). Ligne Réseau : total des résultats ÷ total des CA. Une hausse est favorable (vert)."
 };
-export const METHODE_COMMUNE = "Écart = 2027 − 2026. % = écart ÷ 2026. Ligne Réseau : total des agences qui ont les deux années (moyenne pondérée pour le TXR). « Moyenne par agence » : moyenne simple des écarts de chaque agence, pour voir la tendance sans l'effet des plus grosses agences.";
+export const METHODE_COMMUNE = "Écart = 2027 − 2026. % = écart ÷ 2026, seulement quand 2026 est positif (sur un résultat négatif ou nul, le % n'a pas de sens : « — »). Ligne Réseau : total des agences qui ont les deux années (moyenne pondérée pour le TXR). « Moyenne par agence » : moyenne simple des écarts de chaque agence, pour voir la tendance sans l'effet des plus grosses agences.";

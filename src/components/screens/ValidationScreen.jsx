@@ -15,6 +15,7 @@ import ReperesBloc from '../ReperesBloc.jsx';
 import { chargerReperes } from '../../lib/reperesApi.js';
 import { etatCircuit } from '../../domain/suiviValidation.js';
 import { societeDe } from '../../config/agences.js';
+import RevueCodir from '../RevueCodir.jsx';
 
 const dateCourte = (d) => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('fr-FR') + ' ' + x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
 
@@ -62,18 +63,15 @@ function Commenter({ agence, role, parNom, onDone }) {
   );
 }
 
-function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consultatif, repere, signataire }) {
-  const { agence, v, d } = item;
-  const f = item.fiche || ficheDecisions(d, autres);
-  const lignes = lignesFiche(f);
+// Bloc de décision : avis déjà donnés, puis avis / validation (en mon nom ou au nom du CODIR) / refus / commentaire.
+// Partagé par la fiche de validation et la Revue CODIR.
+export function DecisionBloc({ agence, v, role, parNom, onDecided, consultatif, signataire }) {
   const dernierRefus = (v.historique || []).filter((h) => h.type === 'refus').pop();
   const [comment, setComment] = useState('');
   const [commentCodir, setCommentCodir] = useState('');
   const [auNomCodir, setAuNomCodir] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
-  const icone = { warn: '⚠', choix: '◆', ok: '✓', neutre: '·' };
-
   const codir = signataire && auNomCodir;
   const pret = codir ? !!(comment.trim() || commentCodir.trim()) : !!comment.trim();
   async function decide(decision) {
@@ -84,46 +82,20 @@ function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consul
     try {
       const res = await submitDecision({ agence, role, decision, commentaire: comment, parNom, signataire: !!signataire && decision === 'valide', codir: codir && decision === 'valide', commentaireCodir: commentCodir });
       if (!res.ok) { setMsg(res.message); setBusy(false); return; }
+      setComment(''); setCommentCodir(''); setBusy(false);
       onDecided(res.message, res.refus ? 'info' : 'success');
     } catch (err) { setMsg(err.message || 'Échec de l\'enregistrement.'); setBusy(false); }
   }
-
+  const enCours = v.statut === 'en_cours';
   return (
-    <div className="valCard" data-testid={'val-card-' + agence} data-visite="val-fiche">
-      <div className="valCardHead">
-        <div className="valCardTitle">{agence} 2027</div>
-        <button className="valCardDetail" data-testid="voir-ecrans" onClick={() => onConsulter(agence)}>▸ Voir tous les écrans</button>
-      </div>
-      <div className="ficheDepart">
-        <span className="ficheDepartLabel">Point de départ</span>{' '}
-        {f.histCA > 0 ? <>CA réalisé 2026 : <b>{euro(f.histCA)}</b> · </> : null}
-        <b>{f.nbRoulants}</b> salariés roulants · activité {f.activites.length ? f.activites.join(' + ') : 'sanitaire'}
-      </div>
-      <div data-testid="fiche-contexte" style={{ margin: '8px 0', padding: '8px 10px', borderLeft: '3px solid var(--violet)', background: 'var(--card2)', fontSize: 12 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--violet)', marginBottom: 3 }}>Perspectives &amp; contexte 2027 du REX</div>
-        {String(d.perspectives || '').trim() ? <div style={{ whiteSpace: 'pre-wrap' }}>{d.perspectives}</div> : <i style={{ color: 'var(--ink65)' }}>Non rédigé</i>}
-      </div>
-      <ReperesBloc a={d} r={repere} />
-      <div className="ficheLignes">
-        {lignes.map((l) => (
-          <div className="ficheLigne" key={l.titre}>
-            <div className="ficheLigneTitre">{l.titre}</div>
-            <div className="ficheLigneVal" dangerouslySetInnerHTML={{ __html: l.valeur }} />
-            {l.verdict ? <div className={'ficheVerdict ' + l.type}><span>{icone[l.type]}</span> {l.verdict}</div> : null}
-          </div>
-        ))}
-      </div>
-      <div className="ficheConseq">
-        <span className="ficheConseqLabel">Résultat de ces choix</span>{' '}
-        Résultat net : <b>{euro(f.net)}</b>{f.ca ? ' (' + pct((f.net / f.ca) * 100) + ' du CA)' : ''} · MS/CA : <b>{f.tauxMS}%</b>
-      </div>
-      {item.updated ? <div className="valCardMeta">Mis à jour le {new Date(item.updated).toLocaleDateString('fr-FR')}</div> : null}
+    <div data-testid="val-decision-bloc">
       {dernierRefus ? (
         <div className="valCardRefus">⚠ Déjà refusé le {new Date(dernierRefus.date).toLocaleDateString('fr-FR')} par {VALIDATOR_LABELS[dernierRefus.role] || dernierRefus.role} : « {dernierRefus.commentaire} »</div>
       ) : null}
       <ListeAvis v={v} />
-      {consultatif ? (
-        <div data-testid="val-consultatif" className="valCardMeta" style={{ marginTop: 10 }}>Profil consultatif : vous voyez la fiche et les écrans, la décision revient au directeur financier.</div>
+      {!enCours ? <div className="valCardMeta" style={{ marginTop: 8 }}>{v.statut === 'valide' ? '✓ Budget validé définitivement.' : 'Ce budget n\'est pas en validation.'}</div>
+      : consultatif ? (
+        <div data-testid="val-consultatif" className="valCardMeta" style={{ marginTop: 10 }}>Profil consultatif : vous voyez la fiche et les écrans ; la validation définitive revient à Bruno Sauvage ou Michaël Bouigeon.</div>
       ) : <>
       {signataire ? (
         <div data-testid="val-mode" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '10px 0 6px', fontSize: 12 }}>
@@ -142,9 +114,69 @@ function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, consul
         <button className="valBtnValider" data-testid="val-ok" disabled={busy || !pret} onClick={() => decide('valide')}>{codir ? '✓ Valider au nom du CODIR' : signataire ? '✓ Valider définitivement' : '✓ Avis favorable'}</button>
         <button className="valBtnRefuser" data-testid="val-no" disabled={busy || !comment.trim()} title={!comment.trim() ? 'Un commentaire est nécessaire pour refuser' : undefined} onClick={() => decide('refuse')}>✗ Refuser</button>
       </div>
-      {!signataire ? <div className="valCardMeta" style={{ marginTop: 6 }}>Votre avis est enregistré sans bloquer le circuit ; la validation définitive revient à Bruno Sauvage ou Michael Bouigeon (en leur nom ou au nom du CODIR).</div> : null}
-      <Commenter agence={agence} role={role} parNom={parNom} onDone={onDecided} />
+      {!signataire ? <div className="valCardMeta" style={{ marginTop: 6 }}>Votre avis est enregistré sans bloquer le circuit ; la validation définitive revient à Bruno Sauvage ou Michaël Bouigeon (en leur nom ou au nom du CODIR).</div> : null}
       </>}
+      {!consultatif && enCours ? <Commenter agence={agence} role={role} parNom={parNom} onDone={onDecided} /> : null}
+    </div>
+  );
+}
+
+// Chiffres clés du budget 2027 (fiche de validation, Revue CODIR)
+export function ChiffresCles({ f }) {
+  const tuile = (lib, val, note, ton) => (
+    <div className="kpi" style={{ margin: 0 }}><div className="label">{lib}</div><div className="value" style={{ color: ton }}>{val}</div><div className="note">{note || ''}</div></div>
+  );
+  return (
+    <div data-testid="val-chiffres-cles" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, margin: '10px 0' }}>
+      {tuile('CA 2027', euro(f.ca), f.histCA > 0 ? (f.ca >= f.histCA ? '+' : '') + pct((f.ca / f.histCA - 1) * 100) + ' vs CA 2026' : '')}
+      {tuile('Résultat net', euro(f.net), f.ca ? pct((f.net / f.ca) * 100) + ' du CA' : '', f.net < 0 ? 'var(--orange, #c45300)' : 'var(--green, #2e7d6f)')}
+      {tuile('Masse salariale / CA', f.tauxMS + ' %', '')}
+      {tuile('Heures sup', (Math.round(f.hsParSalSem * 10) / 10).toLocaleString('fr-FR') + ' h', 'par salarié roulant et par semaine')}
+    </div>
+  );
+}
+
+function BudgetCard({ item, role, parNom, onDecided, autres, onConsulter, onRevue, consultatif, repere, signataire }) {
+  const { agence, v, d } = item;
+  const f = item.fiche || ficheDecisions(d, autres);
+  const lignes = lignesFiche(f);
+  const icone = { warn: '⚠', choix: '◆', ok: '✓', neutre: '·' };
+  return (
+    <div className="valCard" data-testid={'val-card-' + agence} data-visite="val-fiche">
+      <div className="valCardHead">
+        <div className="valCardTitle">{agence} 2027</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {onRevue ? <button className="valCardDetail" data-testid="revue-agence" onClick={() => onRevue(agence)}>▶ Présenter en revue CODIR</button> : null}
+          <button className="valCardDetail" data-testid="voir-ecrans" onClick={() => onConsulter(agence)}>▸ Voir tous les écrans</button>
+        </div>
+      </div>
+      <ChiffresCles f={f} />
+      <div data-testid="fiche-contexte" style={{ margin: '8px 0', padding: '8px 10px', borderLeft: '3px solid var(--violet)', background: 'var(--card2)', fontSize: 13 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--violet)', marginBottom: 3 }}>Perspectives &amp; contexte 2027 du REX</div>
+        {String(d.perspectives || '').trim() ? <div style={{ whiteSpace: 'pre-wrap' }}>{d.perspectives}</div> : <i style={{ color: 'var(--ink65)' }}>Non rédigé</i>}
+      </div>
+      <DecisionBloc agence={agence} v={v} role={role} parNom={parNom} onDecided={onDecided} consultatif={consultatif} signataire={signataire} />
+      <details data-testid="val-detail" style={{ marginTop: 12, border: '1px solid var(--border)' }}>
+        <summary style={{ cursor: 'pointer', padding: '8px 12px', fontWeight: 600, fontSize: 13 }}>Repères 2026, points d'attention et détail de la fiche</summary>
+        <div style={{ padding: '4px 12px 12px' }}>
+          <div className="ficheDepart">
+            <span className="ficheDepartLabel">Point de départ</span>{' '}
+            {f.histCA > 0 ? <>CA réalisé 2026 : <b>{euro(f.histCA)}</b> · </> : null}
+            <b>{f.nbRoulants}</b> salariés roulants · activité {f.activites.length ? f.activites.join(' + ') : 'sanitaire'}
+          </div>
+          <ReperesBloc a={d} r={repere} />
+          <div className="ficheLignes">
+            {lignes.map((l) => (
+              <div className="ficheLigne" key={l.titre}>
+                <div className="ficheLigneTitre">{l.titre}</div>
+                <div className="ficheLigneVal" dangerouslySetInnerHTML={{ __html: l.valeur }} />
+                {l.verdict ? <div className={'ficheVerdict ' + l.type}><span>{icone[l.type]}</span> {l.verdict}</div> : null}
+              </div>
+            ))}
+          </div>
+          {item.updated ? <div className="valCardMeta">Mis à jour le {new Date(item.updated).toLocaleDateString('fr-FR')}</div> : null}
+        </div>
+      </details>
     </div>
   );
 }
@@ -202,6 +234,17 @@ export default function ValidationScreen() {
   }, [load]);
 
   const onDecided = useCallback((message, type) => { toaster(message, type || 'success'); load(); }, [load]);
+  // Revue CODIR : agences en validation et déjà traitées, par ordre alphabétique
+  const [revue, setRevue] = useState(null);
+  const itemsRevue = state.aValider.concat(state.traites);
+  const ordreRevue = itemsRevue.map((it) => it.agence).sort((x, y) => x.localeCompare(y, 'fr'));
+  const signataireUI = !!profile.signataire_codir && !profile.consultatif;
+  if (revue && ordreRevue.length) {
+    return <RevueCodir agences={revue.ordre} depart={revue.depart} onFermer={() => setRevue(null)}
+      renduDecision={(nom) => { const it = itemsRevue.find((x) => x.agence === nom);
+        return it ? <DecisionBloc key={nom} agence={nom} v={it.v} role={profile.role} parNom={parNom} onDecided={onDecided} consultatif={!!profile.consultatif} signataire={signataireUI} />
+          : <p className="hint">Ce budget n'est plus dans le circuit de validation (renvoyé au REX).</p>; }} />;
+  }
   const nbValides = state.traites.filter((it) => (it.v.decisions[profile.role] && it.v.decisions[profile.role].decision === 'valide') || (profile.signataire_codir && it.v.statut === 'valide')).length;
   const nbRefuses = state.traites.length - nbValides;
 
@@ -211,7 +254,11 @@ export default function ValidationScreen() {
 
   return (
     <div className="card">
-      <h2 style={{ marginBottom: 4 }}>Validation des budgets</h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>
+        <h2 style={{ margin: 0 }}>Validation des budgets</h2>
+        {ordreRevue.length ? <button type="button" data-testid="revue-lancer" onClick={() => setRevue({ ordre: ordreRevue, depart: ordreRevue[0] })}
+          style={{ width: 'auto', margin: 0, padding: '9px 16px', fontSize: 14, fontWeight: 700 }} title="Synthèse de chaque agence en plein écran, agence par agence">▶ Revue CODIR ({ordreRevue.length} budgets)</button> : null}
+      </div>
       <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--ink65)' }} data-testid="val-intro">
         {profile.signataire_codir
           ? 'Vous validez définitivement les budgets, en votre nom ou au nom du CODIR. Les avis du DR, du contrôle de gestion et des autres directeurs s\'affichent sur chaque fiche ; ils ne bloquent pas votre décision.'
@@ -228,7 +275,7 @@ export default function ValidationScreen() {
 
       {state.aValider.map((it) => {
         const carte = <BudgetCard signataire={!!profile.signataire_codir && !profile.consultatif} consultatif={!!profile.consultatif} repere={reperes[it.agence]} key={it.agence} item={it} role={profile.role} parNom={parNom} onDecided={onDecided}
-          autres={[]} onConsulter={(ag) => navigate('__consulter', ag)} />;
+          autres={[]} onConsulter={(ag) => navigate('__consulter', ag)} onRevue={(ag) => setRevue({ ordre: ordreRevue, depart: ag })} />;
         // Plus de 3 budgets : liste compacte, une fiche ouverte à la fois (calculée seulement à l'ouverture)
         if (state.aValider.length <= 3) return carte;
         const nAvis = avisDuCycle(it.v).filter((e) => e.type === 'decision').length;

@@ -156,3 +156,23 @@ for (const cle of ['dg', 'pdg', 'dr']) {
     e.rendre(); fs.writeFileSync('/tmp/rapport3_' + cle + '.json', JSON.stringify(rapport.filter((r) => r[0].startsWith(cle + '+')), null, 1));
   }, 300000);
 }
+
+it('revue CODIR (signataire)', async () => {
+  const p = PROFILS.dg; const e = piege();
+  const c = await ouvrir(p);
+  clic(c, 'Budgets à valider'); await attendre(2500);
+  const lancer = c.querySelector('[data-testid="revue-lancer"]');
+  expect(lancer).toBeTruthy();
+  fireEvent.click(lancer); await attendre(2500);
+  const titre = () => (document.querySelector('[data-testid="revue-codir"] h2') || {}).textContent || '';
+  const t1 = titre(); rapport.push(['dg+revue', 'ouverture', 'OK titre: ' + t1]);
+  expect(document.querySelector('[data-testid="revue-decision"] [data-testid="val-decision-bloc"]')).toBeTruthy();
+  fireEvent.click(document.querySelector('[data-testid="revue-suiv"]')); await attendre(2500);
+  const t2 = titre(); rapport.push(['dg+revue', 'suivante', 'OK titre: ' + t2]);
+  expect(t2).not.toBe(t1);
+  expect(document.querySelector('[data-testid="revue-position"]').textContent).toMatch(/^2 \//);
+  fireEvent.keyDown(document, { key: 'Escape' }); await attendre(300);
+  expect(document.querySelector('[data-testid="revue-codir"]')).toBe(null);
+  e.erreurs.forEach((x) => rapport.push(['dg+revue', '-', 'erreur : ' + x]));
+  e.rendre(); fs.writeFileSync('/tmp/rapport4.json', JSON.stringify(rapport.filter((r) => r[0] === 'dg+revue'), null, 1));
+}, 300000);

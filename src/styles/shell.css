@@ -82,6 +82,8 @@
   font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink65);
   padding: 8px 12px 4px;
 }
+.soma-nav-section { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--violet, #5b4bd6); padding: 14px 14px 4px; border-top: 1px solid var(--border); margin-top: 6px; }
+.soma-nav-group + .soma-nav-section { border-top: none; margin-top: 0; padding-top: 6px; }
 .soma-navbtn {
   text-align: left; background: transparent; color: var(--ink); border: none;
   border-radius: var(--radius-sm); padding: 10px 14px; font-size: 14px; cursor: pointer;

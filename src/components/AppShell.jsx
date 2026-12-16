@@ -169,7 +169,7 @@ export default function AppShell() {
   // Écran d'où l'on a ouvert une consultation ou une saisie (retour au bon endroit)
   const [retour, setRetour] = useState(null);
   const navRole = useMemo(() => navForRole(roleNav), [roleNav]);
-  const { panels, landing, group } = consult
+  const { panels, landing, group, sections } = consult
     ? { panels: PANELS_REX.filter((p) => p[0] !== 'aide'), landing: 'finance', group: 'Consultation : ' + consult }
     : saisiePour ? { panels: PANELS_REX, landing: 'objectif', group: 'Saisie pour le REX : ' + saisiePour } : navRole;
   const [active, setActive] = useState(landing);
@@ -285,7 +285,8 @@ export default function AppShell() {
             style={{ width: 'auto', margin: '0 0 8px', padding: '4px 10px', fontSize: 12, background: 'transparent', border: '1px solid var(--border)', color: 'var(--ink65)', alignSelf: navReduite ? 'center' : 'flex-end' }}>{navReduite ? '»' : '«'}</button>
           {navReduite ? null : <>
           {group ? <div className="soma-nav-group">{group}</div> : null}
-          {panels.map(([id, label]) => (
+          {panels.map(([id, label]) => [
+            sections && sections[id] ? <div key={'s-' + id} className="soma-nav-section" data-testid={'nav-section-' + id}>{sections[id]}</div> : null,
             <button
               key={id}
               data-visite={'nav-' + id}
@@ -295,7 +296,7 @@ export default function AppShell() {
               {label}
               {id === 'validation' && nbAValider > 0 ? <span className="navBadge" data-testid="badge-validation">{nbAValider}</span> : null}
             </button>
-          ))}
+          ])}
           <button className="soma-navbtn" data-testid="lien-vision" onClick={() => { setVision('demande'); setMenuMobile(false); }} style={{ marginTop: 18, fontSize: 12, color: 'var(--ink65)', fontStyle: 'italic' }}>La vision de SOMA</button>
           {profile && ['dg', 'pdg', 'df', 'admin'].includes(profile.role) ? (
             <a className="soma-navbtn" data-testid="lien-presentation" href={import.meta.env.BASE_URL + 'docs/SOMA_presentation_budget_2027.pdf'} download="SOMA_presentation_budget_2027.pdf" target="_blank" rel="noopener"

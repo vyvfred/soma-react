@@ -5,7 +5,7 @@ import { agencesOps } from '../../config/agences.js';
 import SelecteurSociete, { useSociete } from '../SelecteurSociete.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTri, ThTri } from '../Tri.jsx';
-import { evolutionReseau, INDICATEURS_EVOLUTION, METHODES_EVOLUTION, METHODE_COMMUNE } from '../../domain/evolution2027.js';
+import { evolutionReseau, INDICATEURS_EVOLUTION, ESSENTIEL_EVOLUTION, METHODES_EVOLUTION, METHODE_COMMUNE } from '../../domain/evolution2027.js';
 
 const k = (v) => (v === null || v === undefined ? '—' : Math.round(v / 1000).toLocaleString('fr-FR') + ' k€');
 const kd = (v) => (v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + Math.round(v / 1000).toLocaleString('fr-FR') + ' k€');
@@ -23,7 +23,7 @@ const couleur = (cle, d) => (d === null || d === undefined || Math.abs(d) < 1e-9
 export default function EvolutionScreen() {
   const { profile } = useAuth();
   const [st, setSt] = useState({ loading: true });
-  const [ind, setInd] = useState('tous');
+  const [ind, setInd] = useState('essentiel');
   const [societe, setSociete] = useSociete();
   useEffect(() => {
     let on = true;
@@ -53,7 +53,7 @@ export default function EvolutionScreen() {
     <button type="button" data-testid={'evol-info-' + cle} onClick={() => setMethode(methode === cle ? null : cle)} title={'Méthode de calcul : ' + lib} aria-label={'Méthode de calcul : ' + lib}
       style={{ width: 'auto', margin: '0 0 0 6px', padding: '0 6px', fontSize: 11, lineHeight: '16px', borderRadius: 9, fontWeight: 700, opacity: methode === cle ? 1 : 0.75 }}>ⓘ</button>
   );
-  const inds = ind === 'tous' ? INDICATEURS_EVOLUTION : INDICATEURS_EVOLUTION.filter((i) => i.cle === ind);
+  const inds = ind === 'tous' ? INDICATEURS_EVOLUTION : ind === 'essentiel' ? INDICATEURS_EVOLUTION.filter((i) => ESSENTIEL_EVOLUTION.includes(i.cle)) : INDICATEURS_EVOLUTION.filter((i) => i.cle === ind);
   const td = { padding: '5px 8px', textAlign: 'right', whiteSpace: 'nowrap' };
   return (
     <div className="card" data-testid="evolution">
@@ -62,7 +62,7 @@ export default function EvolutionScreen() {
         2026 = atterrissage : réalisé des mois clos et estimation du contrôle de gestion pour les autres. L'EBE 2026 prend le budget 2026 des mois non clos (*).
         TXR 2026 : valeur des Données agences ; TXR 2027 : TXR moyen du budget. Touchez ⓘ sur un indicateur pour le détail du calcul.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10, marginBottom: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: 10, marginBottom: 14, maxWidth: 1280 }}>
         {INDICATEURS_EVOLUTION.map(({ cle, lib }) => {
           const r = ev.reseau[cle];
           return (
@@ -86,7 +86,7 @@ export default function EvolutionScreen() {
           <div style={{ marginTop: 4 }}><b>Écart et %</b> : {METHODE_COMMUNE} {m.sens}</div>
         </div>); })() : null}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8, fontSize: 12 }}>
-        {[['tous', 'Tout']].concat(INDICATEURS_EVOLUTION.map((i) => [i.cle, i.lib])).map(([c, l]) => (
+        {[['essentiel', 'Essentiel'], ['tous', 'Tout']].concat(INDICATEURS_EVOLUTION.map((i) => [i.cle, i.lib])).map(([c, l]) => (
           <button key={c} type="button" onClick={() => setInd(c)} style={{ width: 'auto', margin: 0, padding: '4px 10px', fontSize: 12, fontWeight: ind === c ? 700 : 400, opacity: ind === c ? 1 : 0.7 }}>{l}</button>
         ))}
       </div>

@@ -54,11 +54,13 @@ export const PANELS_DG = [
   ['suivivalidation', 'Suivi des validations'],
   ['consolidation', 'Consolidation réseau'],
   ['evolution', 'Évolution 2026 → 2027'],
-  ['auteurs', 'Qui a écrit les budgets'],
   ['reperes', 'Tableau de bord 2026'],
+  ['auteurs', 'Qui a écrit les budgets'],
   ['justif', 'Détail des calculs'],
   ['aide', 'Aide']
 ];
+// Titres de groupes du menu (déc. 2026) : affichés au-dessus du premier écran de chaque groupe
+export const SECTIONS_DG = { validation: 'Décider', consolidation: 'Analyser le réseau', justif: 'Comprendre' };
 
 export const PANELS_ADMIN = [
   ['admin', 'Utilisateurs & Budgets'],
@@ -74,8 +76,29 @@ export const PANELS_ADMIN = [
 // les périodes de paie (et le détail du calcul de la masse salariale) en lecture seule
 // (ancienne liste des écrans de préparation retirés au DF : ils lui sont désormais ouverts)
 // Le directeur financier a tous les accès du contrôleur de gestion, et valide en plus (nov. 2026)
-export const PANELS_DF = PANELS_CG.slice(0, PANELS_CG.findIndex((p) => p[0] === 'consolidation') + 1)
-  .concat([['evolution', 'Évolution 2026 → 2027'], ['auteurs', 'Qui a écrit les budgets']], PANELS_CG.slice(PANELS_CG.findIndex((p) => p[0] === 'consolidation') + 1));
+export const PANELS_DF = [
+  ['validation', 'Budgets à valider'],
+  ['suivivalidation', 'Suivi des validations'],
+  ['cgdash', 'Tableau de bord'],
+  ['consolidation', 'Consolidation'],
+  ['evolution', 'Évolution 2026 → 2027'],
+  ['reperes', 'Tableau de bord 2026'],
+  ['comparative', 'Vue comparative'],
+  ['graphiques', 'Graphiques'],
+  ['auteurs', 'Qui a écrit les budgets'],
+  ['objectif', 'Ouvrir une agence'],
+  ['finance', 'Synthèse'],
+  ['rex', 'Prévisionnel'],
+  ['justif', 'Détail des calculs'],
+  ['controle', 'Contrôles'],
+  ['refagences', 'Données agences'],
+  ['periodes', 'Périodes de paie'],
+  ['variablesdec', 'Variables déc. 2026'],
+  ['affectation', 'Affectation DR'],
+  ['cg', 'Charges CG'],
+  ['aide', 'Aide']
+];
+export const SECTIONS_DF = { validation: 'Décider', cgdash: 'Analyser le réseau', objectif: 'Une agence', refagences: 'Préparer', aide: 'Aide' };
 
 // Rôle -> panneaux + écran d'atterrissage (repris de setupUI()).
 export function navForRole(role) {
@@ -86,12 +109,12 @@ export function navForRole(role) {
       return { panels: PANELS_CG, landing: 'cgdash', group: 'Contrôleur de gestion' };
     case 'df':
       // Le DF partage l'interface du CG (suivi, consultation des agences, validation) ; la préparation reste au CG.
-      return { panels: PANELS_DF, landing: 'cgdash', group: 'Direction financière' };
+      return { panels: PANELS_DF, landing: 'cgdash', group: 'Direction financière', sections: SECTIONS_DF };
     case 'dr':
       return { panels: PANELS_DR, landing: 'validation', group: 'Directeur Régional' };
     case 'dg':
     case 'pdg':
-      return { panels: PANELS_DG, landing: 'validation', group: 'Direction (DG, directeurs opérationnels)' };
+      return { panels: PANELS_DG, landing: 'validation', group: 'Direction (DG, directeurs opérationnels)', sections: SECTIONS_DG };
     case 'admin':
       return { panels: PANELS_ADMIN, landing: 'admin', group: 'Administration' };
     case 'gardes':

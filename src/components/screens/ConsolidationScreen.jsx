@@ -127,13 +127,10 @@ export default function ConsolidationScreen() {
     insight += 'Aucune agence en surcharge critique.';
   }
 
-  const txChargeColor = (t) => (t > 115 ? 'var(--orange, #c45300)' : t > 100 ? 'var(--amber)' : t > 85 ? 'var(--accent-blue, #3d6fd6)' : 'var(--green, #2e7d6f)');
-
-  return (
-    <div className="card">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><h2 style={{ margin: 0 }}>{region ? 'Consolidation de ma région' : 'Consolidation réseau'}</h2><SelecteurSociete valeur={societe} onChange={setSociete} /></div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{lienDetail || estDR ? <BoutonExportDetaille testid="export-detaille-toutes" libelle="📦 Budgets détaillés (zip)" nomZip={'SOMA_budgets_detailles_2027_' + new Date().toISOString().slice(0, 10) + '.zip'} titre="Un classeur Excel détaillé par agence, avec tous les calculs"
+  // Direction (DG, PDG, DF) : exports et documents rangés dans une section repliée, pour un écran plus lisible
+  const direction = ['dg', 'pdg', 'df'].includes(profile && profile.role);
+  const boutonsExport = (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} data-testid="conso-exports">{lienDetail || estDR ? <BoutonExportDetaille testid="export-detaille-toutes" libelle="📦 Budgets détaillés (zip)" nomZip={'SOMA_budgets_detailles_2027_' + new Date().toISOString().slice(0, 10) + '.zip'} titre="Un classeur Excel détaillé par agence, avec tous les calculs"
           fichiers={() => Object.keys(mapAgences).map((nom) => { try { return fichierDepuisReseau(nom, mapAgences[nom], profile.role); } catch (e) { return null; } })} /> : null}{lienDetail || estDR ? <BoutonExportDetaille testid="export-reseau-compile" libelle={region ? '📊 Budget région compilé (Excel)' : '📊 Budget réseau compilé (Excel)'} titre="Un seul classeur avec toutes les agences : synthèse, compte de résultat par entité et consolidé par mois, heures supplémentaires, base de données"
           fichiers={() => ({ nom: nomFichierReseau(region), modele: classeurReseau(state.map || {}, ops, { region: region || societe !== 'VYV', perimetre: (region ? 'ma région' : 'réseau') + ' · ' + libSociete(societe) }) })} /> : null}<button data-testid="actualiser" onClick={() => setK((x) => x + 1)} style={{ width: 'auto', margin: 0, fontSize: 11, padding: '6px 12px' }}>↺ Actualiser</button><button data-testid="export-consolidation" disabled={exportEtat === 'cours'}
           onClick={async () => {
@@ -144,22 +141,11 @@ export default function ConsolidationScreen() {
           style={{ width: 'auto', margin: 0, fontSize: 12, padding: '7px 14px', background: 'linear-gradient(135deg,var(--green),#45c87a)', color: '#fff', border: 'none', fontWeight: 700 }}>
           {exportEtat === 'cours' ? '⏳ Génération…' : exportEtat === 'ok' ? '✓ Exporté' : exportEtat === 'erreur' ? '⚠ Échec, réessayer' : '📥 Export Excel'}
         </button></div>
-      </div>
+  );
 
-      <div className="kpis" data-visite="conso-kpis" style={{ marginBottom: 16 }}>
-        <Kpi label={region ? 'Agences de la région' : 'Agences réseau'} value={c.total} />
-        <Kpi label="Budgets déposés" value={c.deposes} note={Math.round((c.deposes / c.total) * 100) + '%'} />
-        <Kpi label="En brouillon" value={c.brouillons} />
-        <Kpi label="Non commencés" value={c.nonDeposes} />
-        <Kpi label="Validés Direction" value={c.valides} />
-        <Kpi label="En cours validation" value={c.enCours} />
-      </div>
+  const txChargeColor = (t) => (t > 115 ? 'var(--orange, #c45300)' : t > 100 ? 'var(--amber)' : t > 85 ? 'var(--accent-blue, #3d6fd6)' : 'var(--green, #2e7d6f)');
 
-      {!region && ['dg', 'df', 'pdg', 'admin'].includes(profile && profile.role) ? <DossierOmnisian profile={profile} /> : null}
-
-      <div style={{ padding: '12px 16px', background: 'var(--bg2)', border: '1px solid var(--border)', fontSize: 13, lineHeight: 1.6, color: 'var(--ink65)', marginBottom: 16 }}
-        dangerouslySetInnerHTML={{ __html: insight }} />
-
+  const tableauAvancement = (
       <div data-visite="conso-table" style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
@@ -203,6 +189,42 @@ export default function ConsolidationScreen() {
           </tbody>
         </table>
       </div>
+  );
+
+  return (
+    <div className="card">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><h2 style={{ margin: 0 }}>{region ? 'Consolidation de ma région' : 'Consolidation réseau'}</h2><SelecteurSociete valeur={societe} onChange={setSociete} /></div>
+        {direction ? null : boutonsExport}
+      </div>
+
+      <div className="kpis" data-visite="conso-kpis" style={{ marginBottom: 16 }}>
+        <Kpi label={region ? 'Agences de la région' : 'Agences réseau'} value={c.total} />
+        <Kpi label="Budgets déposés" value={c.deposes} note={Math.round((c.deposes / c.total) * 100) + '%'} />
+        <Kpi label="En brouillon" value={c.brouillons} />
+        <Kpi label="Non commencés" value={c.nonDeposes} />
+        <Kpi label="Validés Direction" value={c.valides} />
+        <Kpi label="En cours validation" value={c.enCours} />
+      </div>
+
+      {direction ? (
+        <details data-testid="conso-exporter" style={{ border: '1px solid var(--border)', marginBottom: 16 }}>
+          <summary style={{ cursor: 'pointer', padding: '10px 14px', fontWeight: 600, fontSize: 14 }}>⬇ Exporter et documents <span style={{ fontWeight: 400, color: 'var(--ink65)', fontSize: 12 }}>· Excel du réseau, budgets détaillés, fichier pour Omnisian</span></summary>
+          <div style={{ padding: '4px 14px 14px' }}>{boutonsExport}{!region ? <div style={{ marginTop: 12 }}><DossierOmnisian profile={profile} /></div> : null}</div>
+        </details>
+      ) : (!region && ['admin'].includes(profile && profile.role) ? <DossierOmnisian profile={profile} /> : null)}
+
+      <div style={{ padding: '12px 16px', background: 'var(--bg2)', border: '1px solid var(--border)', fontSize: 13, lineHeight: 1.6, color: 'var(--ink65)', marginBottom: 16 }}
+        dangerouslySetInnerHTML={{ __html: insight }} />
+
+      {direction ? (
+        <details data-testid="conso-avancement" style={{ border: '1px solid var(--border)', marginBottom: 4 }}>
+          <summary style={{ cursor: 'pointer', padding: '10px 14px', fontWeight: 600, fontSize: 14 }}>Avancement et contrôles, agence par agence <span style={{ fontWeight: 400, color: 'var(--ink65)', fontSize: 12 }}>· statut, CA budgété, charge des équipes, heures sup, alertes</span></summary>
+          <div style={{ padding: '0 6px 8px' }}>
+            {tableauAvancement}
+          </div>
+        </details>
+      ) : tableauAvancement}
       {!calc ? <p className="hint" data-testid="conso-calcul" style={{ marginTop: 18 }}>⏳ Calcul du compte de résultat consolidé et de la masse salariale par mois…</p> : null}
       {conso ? (
         <details open data-testid="conso-sig" style={{ border: '1px solid var(--border)', marginTop: 18 }}>
