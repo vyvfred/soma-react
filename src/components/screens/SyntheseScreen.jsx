@@ -110,6 +110,15 @@ export default function SyntheseScreen() {
         </div>
       </div>
 
+      {struct ? null : (
+        <div data-testid="synthese-contexte" className="sv-carte" style={{ margin: '14px 0', borderLeft: '4px solid var(--violet)', padding: '12px 16px' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--violet)', marginBottom: 6 }}>1. Perspectives &amp; contexte 2027{role === 'rex' ? '' : ' · rédigé par le REX'}</div>
+          {String(a.perspectives || '').trim()
+            ? <div style={{ whiteSpace: 'pre-wrap', fontSize: 16, lineHeight: 1.55 }}>{a.perspectives}</div>
+            : <i style={{ color: 'var(--ink65)', fontSize: 14 }}>Non rédigé</i>}
+        </div>
+      )}
+
       {role === 'rex' ? <div dangerouslySetInnerHTML={{ __html: svAvancementHTML(avancementBudget(a)) }} /> : null}
 
       <div data-testid="synthese-vue" dangerouslySetInnerHTML={{ __html: syntheseVueHTML(v, { valideur }) }} />
