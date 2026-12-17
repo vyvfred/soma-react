@@ -19,7 +19,7 @@ export default function AideScreen() {
     .concat(profile.role === 'df' && FAQ.df ? [{ titre: 'Direction financière : consultation et masse salariale', items: FAQ.df }] : [])
     .concat(profile.role === 'df' && FAQ.valideur ? [{ titre: 'Valider les budgets', items: FAQ.valideur }] : [])
     // L'administrateur a aussi accès au classeur des charges du réseau
-    .concat(profile.role === 'admin' ? FAQ_CG_SECTIONS.filter((s) => s.t.indexOf('Charges par agence') >= 0).map((s) => ({ titre: 'Charges du réseau', items: s.items.slice(0, 1) })) : [])
+    .concat(profile.role === 'admin' ? FAQ_CG_SECTIONS.filter((s) => s.t.indexOf('Charges par agence') >= 0).map((s) => ({ titre: 'Charges du réseau', items: s.items.slice(0, 2) })) : [])
     .concat(FAQ.commun && FAQ.commun.length ? [{ titre: 'Questions générales', items: FAQ.commun }] : []);
   const [open, setOpen] = useState(() => new Set());
   const refs = useRef({});
