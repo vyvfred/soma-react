@@ -152,14 +152,14 @@ function OngletPersonnes({ users, connexions, filtre, setFiltre, ouvrir }) {
                   <span style={{ minWidth: 0 }}>
                     <span className="adm-nom" style={{ display: 'block' }}>{u.nom}</span>
                     <span className="adm-sous" style={{ display: 'block' }}>
-                      {[u.fonction, ags.length ? ags.join(', ') : null, connexions ? depuis(connexions[u.id]) : null].filter(Boolean).join(' · ') || u.email}
+                      {f.cle === 'direction' ? <span className="adm-mob">{roleLabel(u.role).replace(/\s*\(.*\)/, '')} · </span> : null}{[u.fonction, ags.length ? ags.join(', ') : null, connexions ? depuis(connexions[u.id]) : null].filter(Boolean).join(' · ') || u.email}
                     </span>
                   </span>
                   <span className="adm-droite">
                     <span className="adm-tag role" style={{ background: f.couleur }}>{roleLabel(u.role).replace(/\s*\(.*\)/, '')}</span>
-                    {(u.roles_supp || []).length && !consult ? <span className="adm-tag">+{u.roles_supp.length} rôle{u.roles_supp.length > 1 ? 's' : ''}</span> : null}
-                    {consult ? <span className="adm-tag" data-testid={'badge-consultation-' + u.id}>👁 consultation</span> : null}
-                    {u.signataire_codir ? <span className="adm-tag sign">Signataire CODIR</span> : null}
+                    {(u.roles_supp || []).length && !consult ? <span className="adm-tag" title={'Rôles en plus : ' + u.roles_supp.map(roleLabel).join(', ')}>+{u.roles_supp.length}<span className="adm-desk"> rôle{u.roles_supp.length > 1 ? 's' : ''}</span></span> : null}
+                    {consult ? <span className="adm-tag" data-testid={'badge-consultation-' + u.id} title="Consultation seule">👁<span className="adm-desk"> consultation</span></span> : null}
+                    {u.signataire_codir ? <span className="adm-tag sign" title="Signataire CODIR"><span className="adm-desk">Signataire </span>CODIR</span> : null}
                   </span>
                 </button>
               );
