@@ -256,7 +256,7 @@ export default function ValidationScreen() {
     <div className="card">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>
         <h2 style={{ margin: 0 }}>Validation des budgets</h2>
-        {ordreRevue.length ? <button type="button" data-testid="revue-lancer" onClick={() => setRevue({ ordre: ordreRevue, depart: ordreRevue[0] })}
+        {ordreRevue.length ? <button type="button" data-testid="revue-lancer" onClick={() => setRevue({ ordre: ordreRevue, depart: null })}
           style={{ width: 'auto', margin: 0, padding: '9px 16px', fontSize: 14, fontWeight: 700 }} title="Synthèse de chaque agence en plein écran, agence par agence">▶ Revue CODIR ({ordreRevue.length} budgets)</button> : null}
       </div>
       <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--ink65)' }} data-testid="val-intro">

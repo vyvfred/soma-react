@@ -163,7 +163,15 @@ it('revue CODIR (signataire)', async () => {
   clic(c, 'Budgets à valider'); await attendre(2500);
   const lancer = c.querySelector('[data-testid="revue-lancer"]');
   expect(lancer).toBeTruthy();
-  fireEvent.click(lancer); await attendre(2500);
+  fireEvent.click(lancer); await attendre(4000);
+  const acc = document.querySelector('[data-testid="revue-accueil"]');
+  expect(acc).toBeTruthy();
+  const noms = () => [...acc.querySelectorAll('tbody tr')].map((tr) => tr.getAttribute('data-testid'));
+  const avant = noms(); expect(avant.length).toBeGreaterThan(1);
+  fireEvent.click(acc.querySelector('[data-testid="tri-ca"]')); await attendre(300);
+  rapport.push(['dg+revue', 'accueil', 'OK ' + avant.length + ' agences, total : ' + document.querySelector('[data-testid="revue-accueil-total"]').textContent]);
+  expect(/NaN|undefined|Infinity/.test(acc.textContent)).toBe(false);
+  fireEvent.click(document.querySelector('[data-testid="revue-commencer"]')); await attendre(2500);
   const titre = () => (document.querySelector('[data-testid="revue-codir"] h2') || {}).textContent || '';
   const t1 = titre(); rapport.push(['dg+revue', 'ouverture', 'OK titre: ' + t1]);
   expect(document.querySelector('[data-testid="revue-decision"] [data-testid="val-decision-bloc"]')).toBeTruthy();
