@@ -110,7 +110,14 @@ begin
   if coalesce(public.soma_role(), '') <> 'admin' then
     raise exception 'réservé aux administrateurs SOMA';
   end if;
-  return query select u.id, u.last_sign_in_at from auth.users u join public.profiles p on p.id = u.id;
+  -- Dernière activité réelle : la session reste ouverte des jours (jeton renouvelé),
+  -- donc last_sign_in_at seul (dernière saisie du mot de passe) vieillit à tort.
+  return query
+    select u.id,
+           greatest(u.last_sign_in_at,
+                    (select max(s.updated_at) from auth.sessions s where s.user_id = u.id),
+                    (select max(coalesce(j.dernier_signal, j.debut)) from public.journal_connexions j where j.user_id = u.id))
+    from auth.users u join public.profiles p on p.id = u.id;
 end $$;
 revoke all on function public.soma_admin_connexions() from public, anon;
 grant execute on function public.soma_admin_connexions() to authenticated;

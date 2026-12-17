@@ -84,13 +84,13 @@ export function alertesAdmin({ users = [], connexions = null, budgets = [], agMa
   return out;
 }
 
-// « il y a 3 j », « jamais »… pour la dernière connexion
+// « il y a 3 j », « jamais »… : dernière activité (connexion, session renouvelée ou SOMA ouvert)
 export function depuis(iso, maintenant = Date.now()) {
   if (!iso) return 'Jamais connecté';
   const j = Math.floor((maintenant - new Date(iso).getTime()) / 86400000);
-  if (j <= 0) return 'Connecté aujourd\'hui';
-  if (j === 1) return 'Connecté hier';
-  if (j < 30) return 'Connecté il y a ' + j + ' j';
+  if (j <= 0) return 'Actif aujourd\'hui';
+  if (j === 1) return 'Actif hier';
+  if (j < 30) return 'Actif il y a ' + j + ' j';
   const m = Math.floor(j / 30);
-  return 'Connecté il y a ' + (m < 12 ? m + ' mois' : 'plus d\'un an');
+  return 'Actif il y a ' + (m < 12 ? m + ' mois' : 'plus d\'un an');
 }

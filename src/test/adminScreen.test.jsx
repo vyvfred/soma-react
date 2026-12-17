@@ -39,7 +39,7 @@ it('logique : étapes du circuit et dernière connexion', () => {
   expect(etapeBudget(null)).toBe(0); expect(etapeBudget('brouillon')).toBe(1); expect(etapeBudget('refuse_dr')).toBe(2);
   expect(etapeBudget('valide_dr')).toBe(3); expect(etapeBudget('soumis_dg')).toBe(4); expect(etapeBudget('valide')).toBe(5);
   expect(depuis(null)).toBe('Jamais connecté');
-  expect(depuis('2026-12-14T12:00:00Z', Date.parse('2026-12-17T12:00:00Z'))).toBe('Connecté il y a 3 j');
+  expect(depuis('2026-12-14T12:00:00Z', Date.parse('2026-12-17T12:00:00Z'))).toBe('Actif il y a 3 j');
 });
 
 it('logique : points à régler', () => {
