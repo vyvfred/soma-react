@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "SOMA — Budget 2027",
+  "short_name": "SOMA",
+  "description": "Budget des agences VYV Ambulance",
+  "lang": "fr-FR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3F5F9",
+  "theme_color": "#022C5B",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "soma-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "soma-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "soma-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

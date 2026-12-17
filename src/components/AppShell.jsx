@@ -1,4 +1,5 @@
 import BoutonTheme from './BoutonTheme.jsx';
+import BoutonInstaller from './BoutonInstaller.jsx';
 import ChoixProfil from './ChoixProfil.jsx';
 import ChoixRegionConsult from './ChoixRegionConsult.jsx';
 import { aDesSaisiesDR } from '../domain/saisiesDR.js';
@@ -262,6 +263,7 @@ export default function AppShell() {
         ) : null}
         <div className="soma-user">
           <ChoixProfil />
+          <BoutonInstaller />
           <BoutonTheme />
           <span className="soma-user-nom">{profile.nom}</span>
           <span className="soma-role-pill">{profile.role === 'gardes' ? libellePersonne(profile) : roleLabel(profile.role)}</span>

@@ -7,3 +7,22 @@
 [build.environment]
   BASE_PATH = "/"
   NODE_VERSION = "20"
+
+# App installable (déc. 2026) : le service worker et le manifeste ne doivent jamais
+# rester en cache, sinon les postes resteraient sur une ancienne version.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
