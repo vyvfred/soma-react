@@ -97,3 +97,20 @@ create policy admin_update_budgets
 -- fonctionnent. Aucune écriture directe n'est ouverte sur profiles/agences/
 -- regions au CG — tout passe par la fonction autorisée ci-dessus.
 -- =====================================================================
+
+-- ─────────────────────────────────────────────────────────────
+-- Écran Administration (déc. 2026) : dernière connexion de chaque compte.
+-- Lecture seule, réservée au rôle actif admin. (Déjà appliqué en production le 17/12/2026.)
+create or replace function public.soma_admin_connexions()
+returns table(user_id uuid, derniere_connexion timestamptz)
+language plpgsql stable security definer
+set search_path = public
+as $$
+begin
+  if coalesce(public.soma_role(), '') <> 'admin' then
+    raise exception 'réservé aux administrateurs SOMA';
+  end if;
+  return query select u.id, u.last_sign_in_at from auth.users u join public.profiles p on p.id = u.id;
+end $$;
+revoke all on function public.soma_admin_connexions() from public, anon;
+grant execute on function public.soma_admin_connexions() to authenticated;

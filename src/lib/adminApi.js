@@ -5,16 +5,36 @@ import { budgetData } from '../domain/budgetMapper.js';
 const ANNEE = 2027;
 const DEFAULT_PASSWORD = 'vyvFred01!';
 
-// Charge les utilisateurs (profils) et les budgets pour l'écran admin.
+// Charge tout ce qu'affiche l'écran admin : comptes, dernière connexion, budgets, régions des DR.
 export async function loadAdminData() {
-  const [{ data: users }, { data: budgets }] = await Promise.all([
+  const [{ data: users }, { data: budgets }, connex, { data: agData }, { data: regions }] = await Promise.all([
     sb.from('profiles').select('*').order('nom'),
-    sb.from('budgets').select('*').eq('annee', ANNEE).order('agence')
+    sb.from('budgets').select('*').eq('annee', ANNEE).order('agence'),
+    // Fonction serveur réservée aux admins (déc. 2026) ; absente ou refusée : on n'affiche pas les connexions
+    Promise.resolve(sb.rpc('soma_admin_connexions')).catch(() => ({ data: null, error: true })),
+    sb.from('agences').select('nom,region_id'),
+    sb.from('regions').select('id,nom')
   ]);
+  let connexions = null;
+  if (connex && !connex.error && Array.isArray(connex.data)) {
+    connexions = {};
+    connex.data.forEach((c) => { connexions[c.user_id] = c.derniere_connexion || null; });
+  }
+  const agMap = {};
+  (agData || []).forEach((a) => { agMap[a.nom] = a.region_id; });
   return {
     users: users || [],
-    budgets: (budgets || []).map((b) => ({ id: b.id, agence: b.agence, statut: b.statut, targetCA: budgetData(b.data).targetCA || 0 }))
+    connexions,
+    agMap,
+    regions: regions || [],
+    budgets: (budgets || []).map((b) => ({ id: b.id, agence: b.agence, statut: b.statut, targetCA: budgetData(b.data).targetCA || 0, maj: b.updated_at || null }))
   };
+}
+
+// Mise à jour groupée d'une fiche (écran admin, bouton « Enregistrer »)
+export async function updateProfil(userId, patch) {
+  const { error } = await ecrire(sb.from('profiles').update(patch).eq('id', userId));
+  if (error) throw error;
 }
 
 // Création de compte — port fidèle de adminCreateUser.
@@ -105,4 +125,10 @@ export async function resetPassword(email) {
 export async function deleteProfile(userId) {
   const { error } = await sb.from('profiles').delete().eq('id', userId);
   if (error) throw error;
+}
+
+// Identifiant d'un compte à partir de son email (après création, pour compléter la fiche)
+export async function idParEmail(email) {
+  const { data } = await sb.from('profiles').select('id').eq('email', email).maybeSingle();
+  return data ? data.id : null;
 }

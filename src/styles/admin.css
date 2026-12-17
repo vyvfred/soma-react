@@ -1,0 +1,118 @@
+/* Écran Administration (déc. 2026) */
+.adm { display: flex; flex-direction: column; gap: 16px; }
+.adm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.adm-head h2 { margin: 0; }
+.adm-tabs { display: flex; gap: 4px; padding: 4px; background: var(--bg3); border-radius: 12px; width: fit-content; max-width: 100%; overflow-x: auto; }
+.adm-tabs button { margin: 0; width: auto; border: 0; border-radius: 9px; background: transparent; color: var(--ink65); padding: 8px 16px; font-size: 13px; white-space: nowrap; }
+.adm-tabs button:hover { background: var(--bg2); color: var(--ink); }
+.adm-tabs button.on { background: var(--bg2); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.adm-tabs .n { margin-left: 6px; font-size: 11px; color: var(--ink30); font-weight: 500; }
+
+.adm-msg { padding: 10px 14px; border-radius: 10px; font-size: 13px; }
+.adm-msg.ok { background: var(--green-light); color: var(--green); }
+.adm-msg.ko { background: var(--orange-light); color: var(--orange); }
+
+/* À régler */
+.adm-alertes { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--bg2); }
+.adm-alertes h3 { font-size: 13px; margin: 0 0 10px; color: var(--ink65); font-weight: 600; letter-spacing: .02em; }
+.adm-alertes .liste { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-alerte { margin: 0; width: auto; border-radius: 999px; border: 1px solid var(--orange); background: var(--orange-light); color: var(--orange); padding: 6px 12px; font-size: 12.5px; font-weight: 600; }
+.adm-alerte:hover { background: var(--orange); color: #fff; border-color: var(--orange); }
+.adm-ok { display: flex; align-items: center; gap: 8px; color: var(--green); font-size: 13px; font-weight: 600; }
+
+/* Barre de recherche et filtres */
+.adm-outils { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.adm-recherche { flex: 1 1 220px; min-width: 0; margin: 0; padding: 9px 12px; border: 1px solid var(--border2); border-radius: 10px; background: var(--bg2); color: var(--ink); font-size: 14px; }
+.adm-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.adm-chip { margin: 0; width: auto; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; background: var(--bg2); border: 1px solid var(--border2); color: var(--ink65); }
+.adm-chip.on { background: var(--ink); color: var(--bg2); border-color: var(--ink); }
+.adm-chip .n { opacity: .6; margin-left: 4px; font-weight: 500; }
+.adm-btn-principal { margin: 0; width: auto; border: 0; border-radius: 10px; background: linear-gradient(135deg, var(--violet), var(--violet2)); color: #fff; padding: 9px 16px; font-size: 13px; }
+.adm-btn-principal:hover { color: #fff; filter: brightness(1.08); background: linear-gradient(135deg, var(--violet), var(--violet2)); }
+.adm-btn-principal:disabled { opacity: .5; cursor: default; }
+
+/* Liste des personnes */
+.adm-groupe h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink30); margin: 6px 0 8px; display: flex; align-items: center; gap: 8px; }
+.adm-groupe h4 .barre { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.adm-personnes { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg2); }
+.adm-personne { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; cursor: pointer; border-top: 1px solid var(--border); }
+.adm-personne:first-child { border-top: 0; }
+.adm-personne:hover, .adm-personne:focus-visible { background: var(--violet-light); }
+.adm-avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 13px; font-family: Outfit, sans-serif; position: relative; }
+.adm-avatar .pt { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--bg2); }
+.adm-pt-on { background: var(--green); }
+.adm-pt-off { background: #A3A8BA; }
+.adm-nom { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.adm-sous { font-size: 12px; color: var(--ink65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-droite { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.adm-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border2); color: var(--ink65); white-space: nowrap; }
+.adm-tag.role { color: #fff; border: 0; font-weight: 700; }
+.adm-tag.sign { border-color: var(--green); color: var(--green); }
+.adm-vide { padding: 24px; text-align: center; color: var(--ink65); font-size: 13px; }
+
+/* Budgets */
+.adm-legende { display: flex; gap: 6px; flex-wrap: wrap; }
+.adm-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.adm-tuile { all: unset; box-sizing: border-box; cursor: pointer; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--bg2); display: flex; flex-direction: column; gap: 8px; border-left: 5px solid var(--c, var(--border2)); }
+.adm-tuile:hover, .adm-tuile:focus-visible { box-shadow: 0 4px 16px rgba(0,0,0,.10); }
+.adm-tuile .ag { font-weight: 700; font-size: 13px; font-family: Outfit, sans-serif; letter-spacing: .02em; color: var(--ink); }
+.adm-tuile .st { font-size: 12px; color: var(--c, var(--ink65)); font-weight: 600; }
+.adm-tuile .qui { font-size: 11.5px; color: var(--ink65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-prog { display: flex; gap: 3px; }
+.adm-prog span { flex: 1; height: 5px; border-radius: 3px; background: var(--bg3); }
+.adm-prog span.on { background: var(--c, var(--violet)); }
+
+/* Fiche (panneau latéral) */
+.adm-voile { position: fixed; inset: 0; background: rgba(11, 17, 25, .45); z-index: 9000; display: flex; justify-content: flex-end; }
+.adm-fiche { width: min(520px, 100vw); height: 100%; background: var(--bg); box-shadow: -10px 0 40px rgba(0,0,0,.25); display: flex; flex-direction: column; }
+.adm-fiche-tete { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; gap: 14px; align-items: center; background: var(--bg2); }
+.adm-fiche-tete .adm-avatar { width: 48px; height: 48px; font-size: 16px; }
+.adm-fiche-tete h3 { margin: 0; font-size: 18px; }
+.adm-fermer { margin: 0 0 0 auto; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 18px; flex-shrink: 0; }
+.adm-fiche-corps { flex: 1; overflow-y: auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+.adm-bloc h5 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink30); margin: 0 0 8px; }
+.adm-champ { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink65); margin-bottom: 10px; }
+.adm-champ input[type=text], .adm-champ input[type=email], .adm-champ select { margin: 0; padding: 9px 10px; border: 1px solid var(--border2); border-radius: 9px; background: var(--bg2); color: var(--ink); font-size: 14px; width: 100%; box-sizing: border-box; }
+.adm-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.adm-role { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--border2); border-radius: 10px; padding: 9px 11px; background: var(--bg2); display: flex; flex-direction: column; gap: 3px; }
+.adm-role b { font-size: 13px; color: var(--ink); }
+.adm-role span { font-size: 11.5px; color: var(--ink65); line-height: 1.35; }
+.adm-role.on { border-color: var(--violet); background: var(--violet-light); }
+.adm-role:focus-visible { outline: 2px solid var(--violet); }
+.adm-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.adm-extra:first-of-type { border-top: 0; }
+.adm-seg { display: inline-flex; border: 1px solid var(--border2); border-radius: 8px; overflow: hidden; }
+.adm-seg button { margin: 0; width: auto; border: 0; border-radius: 0; padding: 5px 10px; font-size: 11.5px; background: var(--bg2); color: var(--ink65); border-left: 1px solid var(--border); }
+.adm-seg button:first-child { border-left: 0; }
+.adm-seg button.on { background: var(--violet); color: #fff; }
+.adm-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; cursor: pointer; padding: 6px 0; }
+.adm-check input { width: auto; margin: 3px 0 0; }
+.adm-check small { display: block; color: var(--ink65); font-size: 11.5px; }
+.adm-puces { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adm-puce { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--bg3); font-size: 12px; }
+.adm-puce button { margin: 0; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 0; background: transparent; font-size: 13px; }
+.adm-actions { display: flex; flex-direction: column; gap: 8px; }
+.adm-action { margin: 0; width: 100%; text-align: left; border-radius: 10px; padding: 10px 12px; font-size: 13px; background: var(--bg2); }
+.adm-action.danger { color: var(--orange); border-color: var(--orange); background: transparent; }
+.adm-action.danger:hover { background: var(--orange-light); }
+.adm-confirm { border: 1px solid var(--border2); border-radius: 10px; padding: 12px; background: var(--bg2); font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+.adm-confirm .rang { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-confirm .rang button { margin: 0; width: auto; }
+.adm-fiche-pied { padding: 12px 20px; border-top: 1px solid var(--border); background: var(--bg2); display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+.adm-fiche-pied .info { margin-right: auto; font-size: 12px; color: var(--ink65); }
+.adm-fiche-pied button { margin: 0; width: auto; }
+.adm-note { font-size: 12px; color: var(--ink65); margin: 0; line-height: 1.5; }
+.adm-lien { all: unset; cursor: pointer; color: var(--violet); text-decoration: underline; text-underline-offset: 3px; font-size: 12.5px; }
+
+@media (max-width: 640px) {
+  .adm-personne { grid-template-columns: 38px minmax(0, 1fr); }
+  .adm-droite { grid-column: 2; justify-content: flex-start; }
+  .adm-tuiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .adm-fiche-corps { padding: 14px 16px 20px; }
+}
+
+/* Les styles généraux de SOMA mettent labels et h3 en petites capitales : on les neutralise ici */
+.adm-fiche-tete h3 { font-family: Outfit, sans-serif; font-size: 18px; color: var(--ink); text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-check { text-transform: none; letter-spacing: 0; font-family: inherit; font-weight: 500; color: var(--ink); margin-bottom: 0; }
+.adm-check small { font-weight: 400; }
+.adm-champ { margin-bottom: 10px; }
