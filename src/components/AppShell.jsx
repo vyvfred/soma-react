@@ -3,6 +3,7 @@ import BoutonInstaller from './BoutonInstaller.jsx';
 import ChoixProfil from './ChoixProfil.jsx';
 import ChoixRegionConsult from './ChoixRegionConsult.jsx';
 import { aDesSaisiesDR } from '../domain/saisiesDR.js';
+import Cloche from './Cloche.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PANELS_REX } from '../config/panels.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -275,6 +276,13 @@ export default function AppShell() {
           ) : null}
           <BoutonsHistorique />
           {['rex', 'cg', 'df', 'admin'].includes(profile.role) || saisiePour ? <SaveButton /> : null}
+          {profile.role !== 'gardes' ? <Cloche onOuvrir={(n) => {
+            // Notification ouverte : l'agence concernée, sur l'écran de validation quand il existe, sinon l'accueil du rôle
+            setConsult(null); setSaisiePour(null); setMenuMobile(false);
+            if (mesAgences.includes(n.agence)) setRexAgence(n.agence);
+            const ids = ((navRole && navRole.panels) || []).map((x) => x[0]);
+            setActive(ids.includes('validation') ? 'validation' : (navRole && navRole.landing) || landing);
+          }} /> : null}
           <button className="soma-btn-ghost" data-testid="btn-mdp" onClick={() => setMdpOuvert(true)} title="Changer mon mot de passe">🔑</button>
           <button className="soma-btn-ghost" onClick={logout} title="Déconnexion" aria-label="Déconnexion"><span className="soma-txt-long">Déconnexion</span><span className="soma-txt-court">Quitter</span></button>
         </div>
