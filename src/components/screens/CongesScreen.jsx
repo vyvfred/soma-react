@@ -100,7 +100,7 @@ export default function CongesScreen() {
       {entete}
       <p className="hint" style={{ margin: '0 0 12px', fontSize: 13 }}>
         Nombre maximal de salariés autorisés en congé chaque semaine, par qualification. Les chiffres proposés viennent du budget validé
-        (congés posés ÷ jours ouvrables de la semaine, répartis selon les ETP roulants de chaque qualification) : corrigez les cases si besoin,
+        (jours de congé posés ÷ jours ouvrables de la semaine, soit 6 moins les jours fériés, répartis selon les ETP roulants de chaque qualification) : corrigez les cases si besoin,
         c'est enregistré automatiquement. Puis copiez le tableau dans votre note de service ou exportez-le en Excel.
       </p>
 

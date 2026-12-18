@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { agenceReference } from './__fixtures__/agenceReference.js';
-import { PERIODES_CONGES, qualifications, semaines, semainesPeriode, salariesEnConge, proposition, valeur, tableauPeriode, htmlNote, classeurConges, fmt, arrondi } from './organisationConges.js';
+import { joursOuvrables, PERIODES_CONGES, qualifications, semaines, semainesPeriode, salariesEnConge, proposition, valeur, tableauPeriode, htmlNote, classeurConges, fmt, arrondi } from './organisationConges.js';
 
 const agence = () => {
   const a = agenceReference();
@@ -38,5 +38,13 @@ describe('Organisation des départs en congés', () => {
     const h = htmlNote(a, orga, PERIODES_CONGES[0], 'LAVAL');
     expect(h).toMatch(/Congés d'été 2027 · LAVAL/); expect(h).toMatch(/lundi 15 mars 2027/); expect(h).toMatch(/<table/);
     expect(classeurConges(a, orga, 'LAVAL').feuilles.map((f) => f.nom)).toEqual(['Congés d\'été', 'Congés d\'hiver', 'Congés de printemps']);
+  });
+  it('semaine avec jour férié : 6 jours moins les fériés (14 juillet 2027 un mercredi)', () => {
+    const a = agence();
+    const w = semaines(a).find((s) => s.debut.month === 6 && s.debut.day <= 14 && s.fin.day >= 14).week;
+    expect(joursOuvrables(a, w)).toBe(5);
+    a.presence[w] = { cp: 15, other: 0 };
+    expect(salariesEnConge(a, w)).toBeCloseTo(3, 6);
+    expect(joursOuvrables(a, a._w)).toBe(6);
   });
 });

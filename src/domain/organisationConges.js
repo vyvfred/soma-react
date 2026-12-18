@@ -48,9 +48,15 @@ export function semainesPeriode(a, periode) {
 export function salariesEnConge(a, week) {
   const cp = +(((a && a.presence) || {})[week] || {}).cp || 0;
   if (!cp) return 0;
-  let ouvrables = 6;
-  try { const j = joursSemaine(a, week); if (j && j.length && j.length < 7) ouvrables = Math.max(1, j.filter((d) => new Date(2027, d.month, d.day).getDay() !== 0).length); } catch (e) { /* semaine complète */ }
-  return cp / ouvrables;
+  return cp / joursOuvrables(a, week);
+}
+// Jours ouvrables de la semaine : 6 (lundi-samedi) moins les jours fériés ; semaine à cheval sur l'année : ses seuls jours 2027
+export function joursOuvrables(a, week) {
+  let jours = null;
+  try { jours = joursSemaine(a, week); } catch (e) { jours = null; }
+  if (!jours || !jours.length) return 6;
+  const n = jours.filter((d) => new Date(2027, d.month, d.day).getDay() !== 0 && d.type !== 'ferie').length;
+  return Math.max(1, Math.min(6, n));
 }
 export function proposition(a, week, qual) {
   const e = etpParQualif(a); const tot = Object.values(e).reduce((s, x) => s + x, 0);
