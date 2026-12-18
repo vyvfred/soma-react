@@ -3,7 +3,8 @@
 // telles que SOMA les calcule (CA et charges de personnel issus du moteur, quotes-parts siège et régulation
 // comprises dans le personnel, comme dans le compte de résultat de SOMA). RESULT recalcule les sous-totaux
 // et un contrôle vérifie qu'il retombe sur le résultat net de SOMA.
-import { sig, manual, amount, avecCacheMoteur, STRUCTURES } from './calculations.js';
+import { sig, manual, amount, avecCacheMoteur, STRUCTURES, partRoulant, estRoulantPart } from './calculations.js';
+import { teamInsight } from './teamInsight.js';
 import { entite } from './consolideSIG.js';
 
 // Libellé SOMA -> code de ligne RESULT (lignes saisies uniquement ; les sous-totaux sont recalculés par RESULT)
@@ -51,11 +52,21 @@ export function moisEntite(a) {
   return res;
 }
 
+// Taille de l'agence en ETP : roulants moyens sur l'année (écran Équipe) + non-roulants
+// (nombre saisi par le CG dans Données agences, sinon les non-roulants de l'équipe)
+export function etpEntite(a) {
+  const roulants = teamInsight(a).etpTotal;
+  const saisi = a.etpNR === null || a.etpNR === undefined || a.etpNR === '' ? null : Math.max(0, +a.etpNR || 0);
+  const equipe = (a.employees || []).filter((e) => (1 - partRoulant(e)) > 0 && !estRoulantPart(e))
+    .reduce((s, e) => s + ((+e.hours || 0) / 35) * (1 - partRoulant(e)), 0);
+  return { roulants: Math.round(roulants * 10) / 10, nonRoulants: Math.round((saisi !== null ? saisi : equipe) * 10) / 10 };
+}
+
 // map : { NOM_SOMA: { statut, data } } (loadNetworkBudgets) ; codes : { NOM_SOMA: code RESULT }
 // Renvoie les montants à envoyer et les contrôles.
 export function preparerPublication(map, codes, annee) {
   return avecCacheMoteur(() => {
-    const valeurs = [], ecarts = [], entites = [], absentes = [], erreurs = [];
+    const valeurs = [], ecarts = [], entites = [], absentes = [], erreurs = [], tailles = [];
     Object.keys(map).sort().forEach((nom) => {
       const code = codes[nom];
       if (!code) { absentes.push(nom); return; }
@@ -69,7 +80,8 @@ export function preparerPublication(map, codes, annee) {
       });
       if (Math.abs(rnAn - rnSomaAn) > 2) ecarts.push({ nom, rnSoma: rnSomaAn, rnResult: rnAn });
       entites.push({ nom, code, statut: map[nom].statut, structure: STRUCTURES.includes(nom) });
+      if (!STRUCTURES.includes(nom)) { const t = etpEntite(a); tailles.push({ entite: code, annee, etp_roulants: t.roulants, etp_non_roulants: t.nonRoulants }); }
     });
-    return { valeurs, ecarts, entites, absentes, erreurs };
+    return { valeurs, ecarts, entites, absentes, erreurs, tailles };
   });
 }

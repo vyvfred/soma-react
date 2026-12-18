@@ -31,11 +31,21 @@ export default function BoutonPublierResult({ map }) {
       };
       const { error } = await sb.rpc('result_importer', { p_fichier: `SOMA — budgets ${ANNEE}`, p_resume: resume, p_valeurs: p.valeurs });
       if (error) throw error;
+      // Tailles (ETP) : mises à jour, sauf celles que le contrôle de gestion a corrigées dans RESULT
+      let msgTailles = '';
+      if (p.tailles.length) {
+        const { data: corrigees } = await sb.from('result_tailles').select('entite').eq('annee', ANNEE).eq('source', 'saisie');
+        const garder = new Set((corrigees || []).map((x) => x.entite));
+        const aEnvoyer = p.tailles.filter((t) => !garder.has(t.entite)).map((t) => ({ ...t, source: 'soma', maj_le: new Date().toISOString() }));
+        const { error: eT } = aEnvoyer.length ? await sb.from('result_tailles').upsert(aEnvoyer) : { error: null };
+        msgTailles = eT ? ' Tailles (ETP) non mises à jour : ' + eT.message + '.' : ` ETP mis à jour pour ${aEnvoyer.length} agences${garder.size ? ` (${garder.size} corrigées dans RESULT conservées)` : ''}.`;
+      }
       const parStatut = {};
       p.entites.forEach((x) => { const s = statutLabel(x.statut); parStatut[s] = (parStatut[s] || 0) + 1; });
       let msg = `Publié dans RESULT : ${p.entites.length} entités (${Object.entries(parStatut).map(([s, n]) => n + ' ' + s.toLowerCase()).join(', ')}).`;
       if (p.absentes.length) msg += ` Non reconnues dans RESULT : ${p.absentes.join(', ')}.`;
       if (p.erreurs.length) msg += ` Non calculables : ${p.erreurs.join(', ')}.`;
+      msg += msgTailles;
       setEtat({ ok: true, msg });
     } catch (e) {
       setEtat({ erreur: true, msg: 'Publication impossible : ' + (e.message || e) });

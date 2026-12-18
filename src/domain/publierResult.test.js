@@ -27,6 +27,12 @@ describe.runIf(DISPO)('publication des budgets réels', () => {
     expect(p.ecarts).toEqual([]);
     expect(p.entites.length).toBe(31);
   });
+  it('tailles en ETP pour chaque agence (hors structures)', () => {
+    expect(p.tailles.length).toBe(27);
+    const leMans = p.tailles.find((t) => t.entite === 'LE MANS');
+    expect(leMans.etp_roulants).toBeCloseTo(116.6, 1);
+    expect(leMans.etp_non_roulants).toBeCloseTo(9.4, 1);
+  });
   it('consolidé VYV identique à l\'écran Consolidation de SOMA', () => {
     const c = consolideReseau(map, agencesOps('VYV'), false);
     const somme = (l, filtre) => p.valeurs.filter((v) => v.l === l && filtre(v.e)).reduce((s, v) => s + v.v, 0);
