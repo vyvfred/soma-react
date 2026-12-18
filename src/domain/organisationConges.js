@@ -88,27 +88,87 @@ export function libDate(iso) {
   return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+// Note de service (déc. 2026) : champs par période ; [agence], [période], [mois], [date limite] et [date du jour]
+// sont remplacés automatiquement à l'export.
+export const CHAMPS_NOTE = [
+  { cle: 'objet', lib: 'Objet' },
+  { cle: 'destinataires', lib: 'Destinataires' },
+  { cle: 'intro', lib: 'Texte d\'introduction (avant le tableau)', long: true },
+  { cle: 'consignes', lib: 'Consignes (après le tableau)', long: true },
+  { cle: 'lieuDate', lib: 'Lieu et date' },
+  { cle: 'signataire', lib: 'Signataire' },
+  { cle: 'fonction', lib: 'Fonction du signataire' },
+];
+export function exempleNote(periode, signataire) {
+  return {
+    objet: 'Organisation des départs en ' + periode.titre.replace(/^Congés/, 'congés') + ' 2027',
+    destinataires: 'À l\'ensemble du personnel roulant de l\'agence [agence]',
+    intro: 'Afin d\'organiser les départs en congés [période] ([mois]) tout en assurant la continuité du service auprès de nos patients, '
+      + 'le nombre de salariés pouvant être absents en même temps est fixé chaque semaine, par qualification, selon le tableau ci-dessous.',
+    consignes: 'Les demandes de congés sont à remettre à votre responsable au plus tard le [date limite].\n'
+      + 'Lorsque les demandes dépassent le nombre de places d\'une semaine, l\'ordre des départs tient compte de la situation de famille (notamment les enfants scolarisés), '
+      + 'de l\'ancienneté dans l\'entreprise et des congés obtenus l\'année précédente sur la même période.\n'
+      + 'Les réponses vous seront communiquées au plus tard un mois avant le début de la période. Une demande déposée après la date limite sera étudiée selon les places restantes.',
+    lieuDate: 'Fait à [agence], le [date du jour]',
+    signataire: signataire || '',
+    fonction: 'Responsable d\'exploitation',
+  };
+}
+export const noteRemplie = (n) => !!n && CHAMPS_NOTE.some((c) => String(n[c.cle] || '').trim());
+export function remplacer(texte, a, orga, periode, agence, aujourdhui = new Date()) {
+  const dl = dateReponse(orga, periode);
+  return String(texte || '')
+    .replace(/\[agence\]/gi, agence || '')
+    .replace(/\[p[ée]riode\]/gi, periode.titre.replace(/^Congés /, ''))
+    .replace(/\[mois\]/gi, periode.libMois)
+    .replace(/\[date limite\]/gi, dl ? libDate(dl) : '…')
+    .replace(/\[date du jour\]/gi, aujourdhui.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }));
+}
+
 // Tableau HTML autonome (styles en ligne) pour coller dans une note de service Word
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export function htmlNote(a, orga, periode, agence) {
-  const t = tableauPeriode(a, orga, periode);
+const paragraphes = (t) => String(t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).map((x) => `<p style="margin:0 0 6pt;text-align:justify">${esc(x)}</p>`).join('');
+function htmlTableau(t) {
   const bord = 'border:1px solid #8a8a8a;padding:4px 8px;';
   const th = (x, al) => `<th style="${bord}background:#e8e4f3;font-weight:bold;text-align:${al || 'center'}">${esc(x)}</th>`;
   const td = (x, al, gras) => `<td style="${bord}text-align:${al || 'center'};${gras ? 'font-weight:bold;' : ''}">${esc(x)}</td>`;
-  const dr = dateReponse(orga, periode);
-  return `<div style="font-family:Arial,sans-serif;font-size:10pt">`
-    + `<p style="font-size:12pt;font-weight:bold;margin:0 0 4pt">${esc(periode.titre)} 2027 · ${esc(agence)}</p>`
-    + `<p style="margin:0 0 6pt">Nombre maximal de salariés en congé chaque semaine, par qualification (${esc(periode.libMois)}).`
-    + (dr ? ` <b>Demandes à remettre au plus tard le ${esc(libDate(dr))}.</b>` : '') + `</p>`
-    + `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt">`
+  return `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;margin:6pt 0 10pt">`
     + `<tr>${th('Semaine')}${th('Dates', 'left')}${t.quals.map((q) => th(libQualif(q))).join('')}${th('Total')}</tr>`
     + t.lignes.map((l) => `<tr>${td(l.week)}${td(l.libelle, 'left')}${l.valeurs.map((v) => td(fmt(v, t.dec))).join('')}${td(fmt(l.total, t.dec), 'center', true)}</tr>`).join('')
-    + `</table></div>`;
+    + `</table>`;
 }
-export function texteNote(a, orga, periode, agence) {
+export function htmlNote(a, orga, periode, agence, aujourdhui) {
   const t = tableauPeriode(a, orga, periode);
-  return [periode.titre + ' 2027 · ' + agence, ['Semaine', 'Dates'].concat(t.quals.map(libQualif), ['Total']).join('\t')]
-    .concat(t.lignes.map((l) => [l.week, l.libelle].concat(l.valeurs.map((v) => fmt(v, t.dec)), [fmt(l.total, t.dec)]).join('\t'))).join('\n');
+  const n = orga && orga.notes && orga.notes[periode.id];
+  const r = (x) => remplacer(x, a, orga, periode, agence, aujourdhui);
+  if (!noteRemplie(n)) {
+    const dr = dateReponse(orga, periode);
+    return `<div style="font-family:Arial,sans-serif;font-size:10pt">`
+      + `<p style="font-size:12pt;font-weight:bold;margin:0 0 4pt">${esc(periode.titre)} 2027 · ${esc(agence)}</p>`
+      + `<p style="margin:0 0 6pt">Nombre maximal de salariés en congé chaque semaine, par qualification (${esc(periode.libMois)}).`
+      + (dr ? ` <b>Demandes à remettre au plus tard le ${esc(libDate(dr))}.</b>` : '') + `</p>`
+      + htmlTableau(t) + `</div>`;
+  }
+  return `<div style="font-family:Arial,sans-serif;font-size:10.5pt;line-height:1.4">`
+    + `<p style="font-size:15pt;font-weight:bold;text-align:center;letter-spacing:1px;margin:0 0 12pt">NOTE DE SERVICE</p>`
+    + (n.objet ? `<p style="margin:0 0 4pt"><b>Objet :</b> ${esc(r(n.objet))}</p>` : '')
+    + (n.destinataires ? `<p style="margin:0 0 12pt"><b>Destinataires :</b> ${esc(r(n.destinataires))}</p>` : '')
+    + paragraphes(r(n.intro))
+    + htmlTableau(t)
+    + paragraphes(r(n.consignes))
+    + (n.lieuDate ? `<p style="margin:14pt 0 0">${esc(r(n.lieuDate))}</p>` : '')
+    + (n.signataire || n.fonction ? `<p style="margin:14pt 0 0;text-align:right">${n.signataire ? '<b>' + esc(r(n.signataire)) + '</b>' : ''}${n.signataire && n.fonction ? '<br>' : ''}${esc(r(n.fonction || ''))}</p>` : '')
+    + `</div>`;
+}
+export function texteNote(a, orga, periode, agence, aujourdhui) {
+  const t = tableauPeriode(a, orga, periode);
+  const n = orga && orga.notes && orga.notes[periode.id];
+  const r = (x) => remplacer(x, a, orga, periode, agence, aujourdhui);
+  const tableau = [['Semaine', 'Dates'].concat(t.quals.map(libQualif), ['Total']).join('\t')]
+    .concat(t.lignes.map((l) => [l.week, l.libelle].concat(l.valeurs.map((v) => fmt(v, t.dec)), [fmt(l.total, t.dec)]).join('\t')));
+  if (!noteRemplie(n)) return [periode.titre + ' 2027 · ' + agence].concat(tableau).join('\n');
+  return ['NOTE DE SERVICE', '', n.objet ? 'Objet : ' + r(n.objet) : '', n.destinataires ? 'Destinataires : ' + r(n.destinataires) : '', '', r(n.intro), '']
+    .concat(tableau, ['', r(n.consignes), '', r(n.lieuDate), '', r(n.signataire), r(n.fonction)]).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 // Classeur Excel : une feuille par période

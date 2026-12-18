@@ -48,3 +48,21 @@ describe('Organisation des départs en congés', () => {
     expect(joursOuvrables(a, a._w)).toBe(6);
   });
 });
+
+describe('Note de service', () => {
+  it('exemple : champs remplacés automatiquement (agence, période, date limite) et tableau entre introduction et consignes', async () => {
+    const { exempleNote, htmlNote: h, texteNote: t, PERIODES_CONGES: P } = await import('./organisationConges.js');
+    const a = agence();
+    const orga = { dates: { ete: '2027-03-15' }, notes: { ete: exempleNote(P[0], 'DUPONT Marie') } };
+    const html = h(a, orga, P[0], 'LAVAL', new Date(2027, 1, 1));
+    expect(html).toMatch(/NOTE DE SERVICE/);
+    expect(html).toMatch(/Objet :<\/b> Organisation des départs en congés d'été 2027/);
+    expect(html).toMatch(/personnel roulant de l'agence LAVAL/);
+    expect(html).toMatch(/au plus tard le lundi 15 mars 2027/);
+    expect(html).toMatch(/Fait à LAVAL, le 1 février 2027/);
+    expect(html).not.toMatch(/\[/);
+    expect(html.indexOf('<table')).toBeGreaterThan(html.indexOf('Afin d'));
+    expect(html.indexOf('<table')).toBeLessThan(html.indexOf('ordre des départs'));
+    expect(t(a, orga, P[0], 'LAVAL')).toMatch(/^NOTE DE SERVICE[\s\S]*Semaine\tDates[\s\S]*DUPONT Marie/);
+  });
+});
