@@ -26,7 +26,7 @@ describe('FAQ — intégrité des données', () => {
   });
 
   it('effectifs de questions attendus par profil', () => {
-    expect(FAQ.rex).toHaveLength(46); // + besoin et ressources jour par jour ; + jours fériés ; + HS des semaines à cheval ; + TXR modulé par mois ; + perspectives obligatoires ; + activité funéraire ; + deux agences ; + annuler / rétablir, seuil masse salariale, graphique CA mensuel ; + ordre de l'écran Présence, compteur des congés, + valeurs en orange (saisie du DR), parcours des profils (nov. 2026) : + versions, autres absences, calendrier, résultat d'exploitation, charges, masse salariale
+    expect(FAQ.rex).toHaveLength(47); // + besoin et ressources jour par jour ; + jours fériés ; + HS des semaines à cheval ; + TXR modulé par mois ; + perspectives obligatoires ; + activité funéraire ; + deux agences ; + annuler / rétablir, seuil masse salariale, graphique CA mensuel ; + ordre de l'écran Présence, compteur des congés, + valeurs en orange (saisie du DR), parcours des profils (nov. 2026) : + versions, autres absences, calendrier, résultat d'exploitation, charges, masse salariale
     expect(FAQ.cg).toHaveLength(39); // + charge modifiée pour tout le réseau, budget soumis corrigé (déc. 2026)
     // // + détail du calcul de la masse salariale ; + % du CA par mois, + quotes-parts siège/régulation, + réimport du registre, calendrier scolaire, structures, IS et participation
     expect(FAQ.valideur).toHaveLength(24); // + revue CODIR (déc. 2026)
