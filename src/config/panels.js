@@ -14,6 +14,7 @@ export const PANELS_REX = [
   ['charges', 'Charges'],
   ['previsionnel', 'Prévisionnel'],
   ['finance', 'Synthèse'],
+  ['conges', 'Départs en congés'],
   ['aide', 'Aide']
 ];
 
@@ -45,6 +46,7 @@ export const PANELS_DR = [
   ['reperes', 'Tableau de bord 2026'],
   ['saisie', 'Saisir pour un REX'],
   ['consolidation', 'Consolidation région'],
+  ['conges', 'Départs en congés'],
   ['aide', 'Aide']
 ];
 
@@ -69,6 +71,7 @@ export const PANELS_ADMIN = [
   ['affectation', 'Affectation DR'],
   ['cg', 'Charges du réseau'],
   ['objectif', 'Modifier un budget'],
+  ['conges', 'Départs en congés'],
   ['aide', 'Aide']
 ];
 

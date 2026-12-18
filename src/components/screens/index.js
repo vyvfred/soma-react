@@ -1,3 +1,4 @@
+import CongesScreen from './CongesScreen.jsx';
 // Registre des écrans migrés. Clé = identifiant de panneau (voir config/panels.js).
 // Les panneaux absents de ce registre retombent sur le PlaceholderPanel : c'est
 // ainsi que la migration progresse écran par écran, sans jamais casser la coquille.
@@ -63,7 +64,8 @@ export const SCREENS = {
   cal: CalScreen,
   variablesdec: VariablesDecScreen,
   saisie: SaisieDRScreen,
-  reperes: ReperesScreen
+  reperes: ReperesScreen,
+  conges: CongesScreen
 };
 
 export function screenFor(panelId) {
