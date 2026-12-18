@@ -108,7 +108,7 @@ export function exempleNote(periode, signataire) {
     consignes: 'Les demandes de congés sont à remettre à votre responsable au plus tard le [date limite].\n'
       + 'Lorsque les demandes dépassent le nombre de places d\'une semaine, l\'ordre des départs tient compte de la situation de famille (notamment les enfants scolarisés), '
       + 'de l\'ancienneté dans l\'entreprise et des congés obtenus l\'année précédente sur la même période.\n'
-      + 'Les réponses vous seront communiquées au plus tard un mois avant le début de la période. Une demande déposée après la date limite sera étudiée selon les places restantes.',
+      + 'Les réponses vous seront communiquées au plus tard deux mois avant le début de la période. Une demande déposée après la date limite sera étudiée selon les places restantes.',
     lieuDate: 'Fait à [agence], le [date du jour]',
     signataire: signataire || '',
     fonction: 'Responsable d\'exploitation',
