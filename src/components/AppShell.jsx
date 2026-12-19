@@ -4,6 +4,7 @@ import ChoixProfil from './ChoixProfil.jsx';
 import ChoixRegionConsult from './ChoixRegionConsult.jsx';
 import { aDesSaisiesDR } from '../domain/saisiesDR.js';
 import Cloche from './Cloche.jsx';
+import BoutonBI from './BoutonBI.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PANELS_REX } from '../config/panels.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -312,6 +313,7 @@ export default function AppShell() {
             <a className="soma-navbtn" data-testid="lien-presentation" href={import.meta.env.BASE_URL + 'docs/SOMA_presentation_budget_2027.pdf'} download="SOMA_presentation_budget_2027.pdf" target="_blank" rel="noopener"
               onClick={() => setMenuMobile(false)} style={{ display: 'block', textDecoration: 'none', fontSize: 12, color: 'var(--ink65)' }}>⬇ Présentation SOMA (PDF)</a>
           ) : null}
+          {profile && profile.role === 'admin' ? <BoutonBI /> : null}
           </>}
         </nav>
 

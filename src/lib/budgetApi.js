@@ -198,6 +198,8 @@ export async function submitDecision({ agence, role, decision, commentaire, parN
 
   const { error } = await ecrire(sb.from('budgets').update({ data, statut: nouveauStatut }).eq('id', rec.id));
   if (error) throw error;
+  // Validation définitive : la table BI de l'agence est recalculée (en arrière-plan, sans bloquer)
+  if (res.definitif) import('./biApi.js').then((m) => m.majBIAgence(agence)).catch(() => {});
   return res;
 }
 

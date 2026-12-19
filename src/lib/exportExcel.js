@@ -33,6 +33,7 @@ function remplirFeuille(ws, f) {
     if (ligne && ligne.some((c) => c && c.k === 'entete')) row.height = 30;
   });
   if (f.gel) ws.views = [{ state: 'frozen', xSplit: f.gel.x || 0, ySplit: f.gel.y || 0 }];
+  if (f.filtre && f.lignes.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: f.lignes[0].length } }; // filtres sur la ligne d'en-tête (export BI)
 }
 
 // Construit le fichier .xlsx (ArrayBuffer)
