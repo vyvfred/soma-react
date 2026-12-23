@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { detailMSMois, feuillesDetailMS, LIGNES_DETAIL_MS } from '../domain/detailMS.js';
+import { detailMSMois, feuillesDetailMS, lignesDetailMS } from '../domain/detailMS.js';
 import { telechargerClasseur } from '../lib/importExcel.js';
 import { avecCacheMoteur, M } from '../domain/calculations.js';
 import { euro } from '../domain/format.js';
@@ -31,7 +31,7 @@ export default function DetailCalculMS({ a, ouvertParDefaut = false, sansFermer 
             </tr>
           </thead>
           <tbody>
-            {LIGNES_DETAIL_MS.map(([cle, lib], i) => {
+            {lignesDetailMS(a).map(([cle, lib], i) => {
               const v = d.map((x) => (x.lignes[i] ? x.lignes[i].montant : 0));
               if (v.every((x) => Math.abs(x) < 0.5)) return null;
               return (

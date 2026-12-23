@@ -81,7 +81,7 @@ export function alertesParametrage(a) {
 // registre, périodes de paie. Une version vide part de ce socle au lieu d'un budget sans paramétrage.
 export function socleVersion(src){
   let o = pickRefCG(src || {});
-  ['rex','employees','periodesPaie'].forEach(function(k){ if(src && src[k] !== undefined && src[k] !== null) o[k] = JSON.parse(JSON.stringify(src[k])); });
+  ['rex','employees','periodesPaie','lignesMSPlus'].forEach(function(k){ if(src && src[k] !== undefined && src[k] !== null) o[k] = JSON.parse(JSON.stringify(src[k])); });
   return o;
 }
 export function premiereVersionRemplie(versions){

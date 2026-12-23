@@ -56,7 +56,7 @@ const LIB_RUBRIQUES = {
   targetCA: 'objectif de CA', targetTXR: 'TXR', histTXR: 'TXR', targetAbsRate: 'absentéisme', hs50: 'heures sup',
   hs50Mode: 'heures sup', periodesPaie: 'périodes de paie', indemnites: 'indemnités', costHour: 'coût horaire',
   tauxHoraireBrut: 'coût horaire', tauxChargePatronal: 'coût horaire', histCA: 'données agences', histCA2025: 'données agences',
-  histTXR2026: 'données agences', ratioMaintien: 'données agences', msNRBrutMensuel: 'improductifs', msNRTauxCharges: 'improductifs', etpNR: 'improductifs'
+  histTXR2026: 'données agences', ratioMaintien: 'données agences', msNRBrutMensuel: 'improductifs', msNRTauxCharges: 'improductifs', etpNR: 'improductifs', lignesMSPlus: 'lignes de masse salariale'
 };
 const IGNOREES = ['cpEntiers', 'uniteCP', 'calScolaire', 'cgLocked', 'name'];
 export function libRubriques(cles) {
@@ -83,7 +83,7 @@ export function derniereModifPilotage(validation) {
   const h = (validation && validation.historique) || [];
   let res = null;
   h.forEach((e) => {
-    if (e.type === 'soumission' || e.type === 'resoumission') res = null;
+    if (e.type === 'soumission' || e.type === 'resoumission' || e.type === 'retour_brouillon') res = null;
     else if (e.type === 'modif_cg') res = res && res.date > e.date ? res : e;
   });
   return res;

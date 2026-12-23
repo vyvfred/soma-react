@@ -7,6 +7,7 @@ import { chargesInsight } from '../../domain/chargesInsight.js';
 import { euro } from '../../domain/format.js';
 import ClasseurChargesCard from '../ClasseurChargesCard.jsx';
 import ChargeReseauCard from '../ChargeReseauCard.jsx';
+import LignesMSReseauCard from '../LignesMSReseauCard.jsx';
 
 // Lignes de charges éditables (on exclut CA, charges de personnel et les sous-totaux).
 // Lignes saisissables : les structures saisissent aussi leur CA et leurs charges de personnel ;
@@ -22,9 +23,10 @@ function Kpi({ label, value, note }) {
 }
 
 export default function ChargesCgScreen() {
-  const { agenceNom, recharger } = useBudget();
+  const { agenceNom, recharger, flush } = useBudget();
   return (
     <>
+      <LignesMSReseauCard agenceOuverte={agenceNom} onImporte={recharger} avantEcriture={flush} />
       <ChargeReseauCard agenceOuverte={agenceNom} onImporte={recharger} />
       <ClasseurChargesCard agenceOuverte={agenceNom} onImporte={recharger} />
       {agenceNom

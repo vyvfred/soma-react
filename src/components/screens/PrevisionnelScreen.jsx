@@ -1,7 +1,7 @@
 import { annuel, montant, resultatMemo } from '../../domain/memoSIG.js';
 import { estDetailSIG, libLigneSIG } from '../../domain/calculations.js';
 import { useBudget } from '../../context/BudgetContext.jsx';
-import { isRoulant, M, lignesSIG, indemnitesMS } from '../../domain/calculations.js';
+import { isRoulant, M, lignesSIG, indemnitesMS, lignesMSPlus, montantLigneMSPlus } from '../../domain/calculations.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import BoutonExportDetaille from '../BoutonExportDetaille.jsx';
 import { fichierDepuisAgence } from '../../domain/exportAgenceSources.js';
@@ -55,6 +55,7 @@ export default function PrevisionnelScreen({ vueCG = false }) {
   const ca = annuel(a, "Chiffre d'affaires");
   const indMois = M.map((_, m) => indemnitesMS(a, m));
   const indAn = indMois.reduce((x, v) => x + v, 0);
+  const plusMS = lignesMSPlus(a).map((l) => { const mois = M.map((_, m) => montantLigneMSPlus(a, l, m)); return { l, mois, an: mois.reduce((x, v) => x + v, 0) }; });
   const res = resultatMemo(a, role);
   const net = vueCG ? annuel(a, 'RESULTAT NET') : res.val;
   const ms = annuel(a, 'Charges de personnel');
@@ -133,7 +134,14 @@ export default function PrevisionnelScreen({ vueCG = false }) {
                   <td className={'num locked' + zero(indAn)} style={{ fontStyle: 'italic' }}>{euro(indAn)}</td>
                   <td className="num locked">{ca ? pct((indAn / ca) * 100) : '—'}</td>
                 </tr>
-              )] : []);
+              )] : []).concat(r.label === 'Charges de personnel' ? plusMS.map(({ l, mois, an }) => (
+                <tr key={'plus-' + l.id} data-testid="prev-dont-plus">
+                  <td style={{ paddingLeft: 18, fontStyle: 'italic' }} title="Ligne ajoutée par le contrôle de gestion, comprise dans les charges de personnel">dont {l.nom}</td>
+                  {mois.map((v, m) => <td key={m} className={'num locked' + zero(v)} style={{ fontStyle: 'italic' }}>{euro(v)}</td>)}
+                  <td className={'num locked' + zero(an)} style={{ fontStyle: 'italic' }}>{euro(an)}</td>
+                  <td className="num locked">{ca ? pct((an / ca) * 100) : '—'}</td>
+                </tr>
+              )) : []);
             })}
           </tbody>
         </table>

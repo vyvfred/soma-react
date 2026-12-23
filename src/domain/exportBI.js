@@ -2,7 +2,7 @@
 // la nature (saisie ou calcul SOMA) et l'endroit où la retrouver dans Supabase. Les mêmes lignes alimentent la table
 // bi_budget_valeurs, à laquelle un outil de BI pourra se connecter directement.
 // Aucune donnée nominative : les effectifs sont agrégés par qualification.
-import { T, M, STRUCTURES, LIB_STRUCTURES, amount, payrollMonth, msNRMois, partRoulant, cpPrisMois, cpGeneres, cpPlanifies, caFunMois, txrDuMois, hsRows, hsDuMois } from './calculations.js';
+import { T, M, STRUCTURES, LIB_STRUCTURES, amount, payrollMonth, msNRMois, partRoulant, cpPrisMois, cpGeneres, cpPlanifies, caFunMois, txrDuMois, hsRows, hsDuMois, lignesMSPlus, montantLigneMSPlus, totalMSPlusMois } from './calculations.js';
 import { entiteDepuisBudget } from './consolideSIG.js';
 import { statutLabel } from '../config/statut.js';
 import { societeDe, libSociete } from '../config/agences.js';
@@ -33,7 +33,8 @@ export const DEFINITIONS = {
   'Taux de remplissage (TXR)': ['%', 'Taux de remplissage visé du mois'],
   'Masse salariale totale': ['€', 'Charges de personnel de l\'agence (hors quotes-parts siège et régulation), calcul SOMA'],
   'Masse salariale non roulante': ['€', 'Personnel non roulant (régulation, administratif), saisi en mensuel brut chargé'],
-  'Masse salariale roulante': ['€', 'Masse salariale totale moins la masse salariale non roulante'],
+  'Masse salariale roulante': ['€', 'Masse salariale totale moins la masse salariale non roulante et les lignes ajoutées par le contrôle de gestion'],
+  'Ligne de masse salariale ajoutée': ['€', 'Ligne nommée ajoutée par le contrôle de gestion, comprise dans la masse salariale totale (montant chargé)'],
   'Salariés': ['nombre', 'Nombre de salariés de la qualification dans l\'équipe du budget'],
   'ETP contrat': ['ETP', 'Somme des contrats ÷ 35 h'],
   'ETP roulants': ['ETP', 'Somme des contrats ÷ 35 h × part roulante'],
@@ -74,9 +75,11 @@ export function lignesBudgetBI(b, { region = '' } = {}) {
   // 3. Effectifs et masse salariale, par qualification (aucun nom)
   const ms = M.map((_, m) => { try { return payrollMonth(a, m); } catch (e) { return 0; } });
   const nr = M.map((_, m) => { try { return msNRMois(a, m); } catch (e) { return 0; } });
+  const plus = M.map((_, m) => { try { return totalMSPlusMois(a, m); } catch (e) { return 0; } });
   mensuel('Effectifs et masse salariale', 'Masse salariale totale', (m) => ms[m], '€');
   mensuel('Effectifs et masse salariale', 'Masse salariale non roulante', (m) => nr[m], '€', { nature: 'Saisie', source_table: 'budgets', source_champ: 'data → versions → ' + v + ' → msNRBrutMensuel × (1 + msNRTauxCharges)' });
-  mensuel('Effectifs et masse salariale', 'Masse salariale roulante', (m) => ms[m] - nr[m], '€');
+  mensuel('Effectifs et masse salariale', 'Masse salariale roulante', (m) => ms[m] - nr[m] - plus[m], '€');
+  lignesMSPlus(a).forEach((l) => mensuel('Effectifs et masse salariale', 'Ligne de masse salariale ajoutée · ' + l.nom, (m) => montantLigneMSPlus(a, l, m), '€', null, 'mode ' + l.mode));
   const q = {};
   (a.employees || []).forEach((e) => {
     const k = String(e.qual || 'Autre').toUpperCase(); q[k] = q[k] || { nb: 0, etp: 0, etpR: 0 };
@@ -89,7 +92,7 @@ export function lignesBudgetBI(b, { region = '' } = {}) {
     push('Effectifs et masse salariale', 'Salariés · ' + lib, 0, x.nb, 'nombre', natEq);
     push('Effectifs et masse salariale', 'ETP contrat · ' + lib, 0, x.etp, 'ETP', natEq);
     push('Effectifs et masse salariale', 'ETP roulants · ' + lib, 0, x.etpR, 'ETP', natEq);
-    if (totR > 0 && x.etpR > 0) mensuel('Effectifs et masse salariale', 'Masse salariale roulante répartie · ' + lib, (m) => (ms[m] - nr[m]) * x.etpR / totR, '€', null, 'Au prorata des ETP roulants');
+    if (totR > 0 && x.etpR > 0) mensuel('Effectifs et masse salariale', 'Masse salariale roulante répartie · ' + lib, (m) => (ms[m] - nr[m] - plus[m]) * x.etpR / totR, '€', null, 'Au prorata des ETP roulants');
   });
 
   // 4. Saisies brutes

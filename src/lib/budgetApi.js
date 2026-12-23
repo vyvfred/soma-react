@@ -327,3 +327,32 @@ export async function ecrireChargesImportees(noms, lignes, appliquer, par = null
   }
   return { ok, ko };
 }
+
+// Lignes de masse salariale du contrôle de gestion et nouvelle soumission groupée (déc. 2026).
+// transformer(budget) → { data, statut } ou null (rien à faire). Chaque budget est relu juste avant l'écriture ; l'écriture
+// n'a lieu que si personne n'a enregistré ce budget entre la lecture et l'écriture (sinon : relecture, 3 essais).
+export async function transformerBudgets(noms, transformer) {
+  const ok = [], ko = [], inchanges = [];
+  for (const nom of noms) {
+    try {
+      let fait = false;
+      for (let essai = 0; essai < 3 && !fait; essai++) {
+        const { data: b, error } = await sb.from('budgets').select('id,agence,data,statut,updated_at').eq('agence', nom).eq('annee', ANNEE).maybeSingle();
+        if (error) throw error;
+        const r = b ? transformer(b) : null;
+        if (!r) { inchanges.push(nom); fait = true; break; }
+        const patch = { data: r.data, updated_at: new Date().toISOString() };
+        if (r.statut !== (b.statut || 'brouillon')) patch.statut = r.statut;
+        let q = sb.from('budgets').update(patch).eq('id', b.id);
+        q = b.updated_at ? q.eq('updated_at', b.updated_at) : q.is('updated_at', null);
+        const { data: ecrites, error: e2 } = await q.select('id');
+        if (e2) throw e2;
+        if (ecrites && ecrites.length) { ok.push(nom); fait = true; }
+      }
+      if (!fait) throw new Error('droit de modification refusé, ou budget en cours de modification par quelqu\'un d\'autre');
+    } catch (e) { ko.push(nom + ' (' + (e.message || e) + ')'); }
+  }
+  // Table BI à jour tout de suite (une erreur ici ne remet pas en cause l'enregistrement)
+  if (ok.length) { const { majBIAgence } = await import('./biApi.js'); for (const nom of ok) await majBIAgence(nom); }
+  return { ok, ko, inchanges };
+}

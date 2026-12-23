@@ -9,7 +9,7 @@ import { suiviValidations, COLONNES, LIB_ROLE, SEUIL_ATTENTE_JOURS, SEUIL_REFUS_
 const fDate = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ' + new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'date inconnue');
 const jrs = (n) => n + ' j';
 const COUL_COL = { brouillon: 'var(--ink65)', refuse: 'var(--orange, #c45300)', e1: 'var(--blue2, #3d6fd6)', e2: 'var(--violet2, #5b4bd6)', e3: 'var(--amber, #b7791f)', valide: 'var(--green, #2e7d6f)' };
-const COUL_EV = { soumission: 'var(--blue2, #3d6fd6)', resoumission: 'var(--blue2, #3d6fd6)', decision: 'var(--green, #2e7d6f)', etage: 'var(--green, #2e7d6f)', refus: 'var(--orange, #c45300)', commentaire: 'var(--violet2, #5b4bd6)', modif: 'var(--orange, #c45300)' };
+const COUL_EV = { soumission: 'var(--blue2, #3d6fd6)', resoumission: 'var(--blue2, #3d6fd6)', decision: 'var(--green, #2e7d6f)', etage: 'var(--green, #2e7d6f)', refus: 'var(--orange, #c45300)', commentaire: 'var(--violet2, #5b4bd6)', modif: 'var(--orange, #c45300)', retour: 'var(--orange, #c45300)' };
 
 function Carte({ l, choisie, onClick }) {
   const attente = l.colonne.startsWith('e');

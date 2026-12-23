@@ -1,4 +1,4 @@
-import { buildPeriodesPaie, hsRows, joursSemaine, mainMonth, chMois, coefHSMois, coefHSSemaine, ratioMaintien, partCDDSemaine, TAUX_PRECARITE_CDD, coutHoraireImproductif, msNRMensuel, msNRMois, partRoulant, estRoulantPart, isCDD, empPresent, cleJour, msRoulantBaseMois, couvertParLigneNR, varDec2026Total, lissage5eSemaine, payrollPayMonth, nbSemPeriode, cpAcquisMois, cpPrisMois, variationStockCPMois, CP_HEURES_JOUR, cpNRAcquisMois, cpNRPrisMois, coutJourCPNR, variationStockCPNRMois, etpNR, hsDesJours, dateLocale } from './calculations.js';
+import { buildPeriodesPaie, hsRows, joursSemaine, mainMonth, chMois, coefHSMois, coefHSSemaine, ratioMaintien, partCDDSemaine, TAUX_PRECARITE_CDD, coutHoraireImproductif, msNRMensuel, msNRMois, partRoulant, estRoulantPart, isCDD, empPresent, cleJour, msRoulantBaseMois, couvertParLigneNR, varDec2026Total, lissage5eSemaine, payrollPayMonth, nbSemPeriode, cpAcquisMois, cpPrisMois, variationStockCPMois, CP_HEURES_JOUR, cpNRAcquisMois, cpNRPrisMois, coutJourCPNR, variationStockCPNRMois, etpNR, hsDesJours, dateLocale, lignesMSPlus, montantLigneMSPlus, etpPresentsMois, monthCA } from './calculations.js';
 // Détail du calcul de la masse salariale d'un mois de paie (écran Périodes de paie, nov. 2026).
 // Chaque ligne donne son montant et sa formule avec les chiffres ; la somme des lignes est égale à payrollPayMonth(a, m).
 const LIGNES_DETAIL_MS = [
@@ -15,6 +15,18 @@ const LIGNES_DETAIL_MS = [
   ['hsnr', 'Heures supplémentaires des non-roulants'],
   ['repas', 'Indemnités repas et IDJF']
 ];
+// Postes affichés pour un budget : les postes du moteur, puis une ligne par ligne ajoutée par le contrôle de gestion
+function lignesDetailMS(a){return LIGNES_DETAIL_MS.concat(lignesMSPlus(a).map(function(l){return ['plus:'+l.id,l.nom];}));}
+function formuleMSPlus(a,l,m,avant){
+  let e=function(v){return (Math.round(v*100)/100).toLocaleString('fr-FR');},x=+l.montant||0,d=l.debut===null||l.debut===undefined?0:+l.debut,f=l.fin===null||l.fin===undefined?11:+l.fin,fin=' (ligne ajoutée par le contrôle de gestion, montant chargé)';
+  if(m<d||m>f)return 'Hors de la période de la ligne';
+  if(l.mode==='mois')return 'Montant saisi pour ce mois'+fin;
+  if(l.mode==='annuel')return e(x)+' € répartis sur '+(f-d+1)+' mois'+fin;
+  if(l.mode==='pctCA')return e(x)+' % × CA du mois '+e(monthCA(a,m))+' €'+fin;
+  if(l.mode==='pctMS')return e(x)+' % × masse salariale du mois avant lignes ajoutées '+e(avant)+' €'+fin;
+  if(l.mode==='etp')return e(x)+' € × '+e(etpPresentsMois(a,m))+' ETP présents (contrat ÷ 35 h)'+fin;
+  return 'Montant fixe par mois'+fin;
+}
 function fmtH(v){return (Math.round(v*10)/10).toLocaleString('fr-FR')+' h';}
 function detailMSMois(a,m){
   let periodes=a.periodesPaie||buildPeriodesPaie(),p=periodes[m];
@@ -66,6 +78,8 @@ function detailMSMois(a,m){
     repas:[repas,'Indemnités repas et IDJF saisies par semaine, au prorata des jours de la période']
   };
   let lignes=LIGNES_DETAIL_MS.map(function(l){return {cle:l[0],lib:l[1],montant:det[l[0]][0],formule:det[l[0]][1]};});
+  let avant=lignes.reduce(function(s,l){return s+l.montant;},0);
+  lignesMSPlus(a).forEach(function(l){lignes.push({cle:'plus:'+l.id,lib:l.nom,montant:montantLigneMSPlus(a,l,m,avant),formule:formuleMSPlus(a,l,m,avant)});});
   let total=lignes.reduce(function(s,l){return s+l.montant;},0);
   return {mois:m,periode:p,lignes:lignes,total:total,calcule:payrollPayMonth(a,m)};
 }
@@ -74,10 +88,10 @@ function feuillesDetailMS(a){
   let d=[0,1,2,3,4,5,6,7,8,9,10,11].map(function(m){return detailMSMois(a,m);});
   let mois=d.map(function(x){return x.periode?x.periode.mois:'';});
   let t=[['Poste'].concat(mois).concat(['Total'])];
-  LIGNES_DETAIL_MS.forEach(function(l,i){let v=d.map(function(x){return Math.round(x.lignes[i]?x.lignes[i].montant:0);});t.push([l[1]].concat(v).concat([v.reduce(function(s,x){return s+x;},0)]));});
+  lignesDetailMS(a).forEach(function(l,i){let v=d.map(function(x){return Math.round(x.lignes[i]?x.lignes[i].montant:0);});t.push([l[1]].concat(v).concat([v.reduce(function(s,x){return s+x;},0)]));});
   let tot=d.map(function(x){return Math.round(x.total);});t.push(['Total masse salariale'].concat(tot).concat([tot.reduce(function(s,x){return s+x;},0)]));
   let f=[['Mois de paie','Poste','Montant (€)','Formule']];
   d.forEach(function(x){x.lignes.forEach(function(l){f.push([x.periode?x.periode.mois:'',l.lib,Math.round(l.montant),l.formule]);});});
   return [{nom:'Masse salariale par mois',lignes:t,largeurs:[44].concat(mois.map(function(){return 12;})).concat([14])},{nom:'Formules',lignes:f,largeurs:[12,44,14,110]}];
 }
-export { LIGNES_DETAIL_MS, detailMSMois, feuillesDetailMS };
+export { LIGNES_DETAIL_MS, lignesDetailMS, detailMSMois, feuillesDetailMS };

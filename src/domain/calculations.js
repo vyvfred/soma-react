@@ -436,7 +436,30 @@ function payrollMonth(a,m){
   return payrollMonthCivil(a,m);
 }
 
-function payrollMonthCivil(a,m){
+// Lignes de masse salariale ajoutées par le contrôle de gestion (déc. 2026, demande de Florent) : a.lignesMSPlus, agences
+// uniquement (les structures ont leurs lignes nommées). Montants DÉJÀ CHARGÉS. Une ligne :
+//   {id, nom, mode, montant, valeurs[12], debut, fin}  (mois 0 à 11)
+//   fixe : montant chaque mois · mois : 12 montants · annuel : montant réparti à parts égales sur les mois de la période
+//   pctCA : % du CA du mois · pctMS : % de la masse salariale du mois AVANT lignes ajoutées (pas de calcul en boucle)
+//   etp : montant par ETP (heures de contrat ÷ 35 des salariés présents au 15 du mois)
+function lignesMSPlus(a){return a&&!estStructure(a)&&Array.isArray(a.lignesMSPlus)?a.lignesMSPlus.filter(Boolean):[];}
+function etpPresentsMois(a,m){let ref='2027-'+String(m+1).padStart(2,'0')+'-15';return (a.employees||[]).reduce(function(s,e){return s+(empPresent(e,ref)?(+e.hours||0)/35:0);},0);}
+function montantLigneMSPlus(a,l,m,msAvant){
+  let d=l.debut===null||l.debut===undefined?0:+l.debut,f=l.fin===null||l.fin===undefined?11:+l.fin,x=+l.montant||0;
+  if(m<d||m>f)return 0;
+  if(l.mode==='mois')return +(l.valeurs&&l.valeurs[m])||0;
+  if(l.mode==='annuel')return x/(f-d+1);
+  if(l.mode==='pctCA')return monthCA(a,m)*x/100;
+  if(l.mode==='pctMS')return (msAvant===undefined?payrollAvantLignes(a,m):msAvant)*x/100;
+  if(l.mode==='etp')return x*etpPresentsMois(a,m);
+  return x;
+}
+function totalMSPlusMois(a,m,msAvant){return lignesMSPlus(a).reduce(function(s,l){return s+montantLigneMSPlus(a,l,m,msAvant);},0);}
+function payrollAvantLignes(a,m){return paieParPeriodes(a)?payrollPayMonthBase(a,m):payrollMonthCivilBase(a,m);}
+function payrollMonthCivil(a,m){let b=payrollMonthCivilBase(a,m);return b+totalMSPlusMois(a,m,b);}
+function payrollPayMonth(a,moisIdx){if(!(a.periodesPaie||buildPeriodesPaie())[moisIdx])return 0;let b=payrollPayMonthBase(a,moisIdx);return b+totalMSPlusMois(a,moisIdx,b);}
+
+function payrollMonthCivilBase(a,m){
   // MS roulante : heures travaillées, HS, maintien sur arrêts, précarité CDD (cf. coutRoulantSemaine)
   let msRoulant = hsRows(a).reduce((s,r)=>{
     let daysWeek=joursSemaine(a,r.week).length||7;
@@ -523,7 +546,7 @@ function paiesSemaine(a, w){
   return Object.keys(o).map(function(k){ return {mois: isNaN(+k)?k:+k, part:o[k]}; });
 }
 
-function payrollPayMonth(a, moisIdx) {
+function payrollPayMonthBase(a, moisIdx) {
   // moisIdx : 0=janvier...11=décembre
   let periodes = a.periodesPaie || buildPeriodesPaie();
   let periode = periodes[moisIdx];
@@ -1116,6 +1139,7 @@ function chargesReport2028(a){
 export { ferieChomeJour, ferieChomeSemaine, partSemainePartielle, poidsJourSemaine, partCapaciteMois, hsPayees2028, paieParPeriodes };
 export { partsMoisSemaine, hsDuMois, hsDesJours };
 export { partsEntieres };
+export { lignesMSPlus, montantLigneMSPlus, totalMSPlusMois, payrollAvantLignes, etpPresentsMois };
 export { txrDuMois, txrModule, txrEffectif };
 export {
   cleJour,

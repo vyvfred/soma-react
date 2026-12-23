@@ -40,6 +40,7 @@ export function journalBudget(row) {
     else if (h.type === 'commentaire') ev.push({ date: h.date, type: 'commentaire', lib: 'Commentaire (' + (LIB_ROLE[h.role] || h.role) + ')', role: h.role, par: h.par, commentaire: h.commentaire });
     else if (h.type === 'refus') ev.push({ date: h.date, type: 'refus', lib: 'Refusé (' + (LIB_ROLE[h.role] || h.role) + ')', role: h.role, par: h.par, commentaire: h.commentaire, etage: h.etage });
     else if (h.type === 'modif_cg') ev.push({ date: h.date, type: 'modif', lib: 'Modifié par ' + (h.role === 'df' ? 'la direction financière' : 'le contrôle de gestion') + (h.rubriques && h.rubriques.length ? ' (' + h.rubriques.join(', ') + ')' : ''), par: h.par, version: h.version });
+    else if (h.type === 'retour_brouillon') ev.push({ date: h.date, type: 'retour', lib: 'Repassé en brouillon : ' + (h.action === 'suppression' ? 'ligne de masse salariale supprimée' : 'ligne de masse salariale ajoutée ou modifiée') + ' (' + (h.lignes || []).join(', ') + ')', par: h.par, version: h.version, commentaire: h.motif || '' });
     else if (h.type === 'etage_validé') ev.push({ date: h.date, type: 'etage', lib: h.etage >= 3 ? 'Budget validé définitivement' : 'Étape validée : ' + libEtage(h.etage), etage: h.etage });
   });
   // Décisions du cycle en cours absentes du journal (budgets antérieurs au journal) : reconstituées
@@ -92,7 +93,7 @@ function delaisEtapes(etats) {
     journal.forEach((e) => {
       if (!e.date) return;
       if (e.type === 'soumission' || e.type === 'resoumission') entree = e.date;
-      else if (e.type === 'refus') entree = null;
+      else if (e.type === 'refus' || e.type === 'retour') entree = null;
       else if (e.type === 'etage' && e.etage >= 3 && entree) { acc.push(joursOuvres(entree, e.date)); entree = null; }
     });
   });

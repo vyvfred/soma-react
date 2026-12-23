@@ -1,3 +1,4 @@
+import { retourEnAttente } from '../domain/lignesMSReseau.js';
 import { derniereModifPilotage } from '../domain/modifPilotage.js';
 import { useState } from 'react';
 import { useBudget } from '../context/BudgetContext.jsx';
@@ -141,6 +142,7 @@ export default function BudgetBar() {
 
   const autresRemplies = VERSIONS.filter((v) => v !== activeVersion && versionsRemplies[v]);
   const refus = profile.role === 'rex' && statut === 'brouillon' ? refusAAfficher(validation) : null;
+  const retour = statut === 'brouillon' ? retourEnAttente(validation) : null;
   const peutSoumettre = ['rex', 'cg', 'df'].includes(profile.role) && versionsModifiables;
   const libelleSoumettre = statut === 'brouillon' ? 'Soumettre à validation' : 'Re-soumettre à validation';
 
@@ -157,8 +159,14 @@ export default function BudgetBar() {
         </div>
       ) : null}
 
+      {retour ? (
+        <div data-testid="retour-banner" style={{ padding: '10px 14px', marginBottom: 12, border: '1px solid var(--orange)', background: 'var(--orange-light, rgba(196,83,0,.10))', fontSize: 13, lineHeight: 1.6 }}>
+          <b>Budget repassé en brouillon</b> le {new Date(retour.date).toLocaleDateString('fr-FR')} par {retour.par || 'le contrôle de gestion'} : masse salariale modifiée ({(retour.lignes || []).join(', ')}).{retour.motif ? ' « ' + retour.motif + ' »' : ''} Le contrôle de gestion le soumettra à nouveau.
+        </div>
+      ) : null}
+
       {budgetId ? (
-        <div data-visite="versions" style={{ padding: '12px 14px', border: '1px solid var(--border)', background: 'var(--bg2)', marginBottom: 10 }}>
+        <div data-visite="versions"  style={{ padding: '12px 14px', border: '1px solid var(--border)', background: 'var(--bg2)', marginBottom: 10 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
             <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--ink65)' }}>Version</span>
             {VERSIONS.map((v) => {
